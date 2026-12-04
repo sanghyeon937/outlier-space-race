@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>관제 센터 · OUTLIER SPACE RACE 운영 도구</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+<header class="topbar">
+  <a class="brand" href="index.html" target="_blank" rel="noopener"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-rocket"/></svg><span>OUTLIER</span><b>관제 센터</b></a>
+  <div class="a-actions">
+    <span class="muted" id="saveState">—</span>
+    <button class="btn small primary" id="exportJs">⬇ race.js 내보내기</button>
+    <button class="btn small" id="exportJson">JSON</button>
+    <label class="btn small">불러오기<input type="file" id="importFile" accept=".js,.json,application/json,text/javascript" hidden></label>
+  </div>
+</header>
+
+<div class="a-banner" id="banner" hidden></div>
+
+<nav class="a-tabs" role="tablist">
+  <button role="tab" data-tab="entry" aria-selected="true">기록 입력</button>
+  <button role="tab" data-tab="ledger">원장</button>
+  <button role="tab" data-tab="teams">팀 관리</button>
+  <button role="tab" data-tab="publish">항해 일지·공개</button>
+  <button role="tab" data-tab="settings">설정</button>
+</nav>
+
+<main class="a-main">
+  <!-- 기록 입력 -->
+  <section class="a-tab" id="tab-entry">
+    <div class="a-grid">
+      <form class="panel a-form" id="entryForm" autocomplete="off">
+        <h3>인증 기록 추가</h3>
+        <div class="f-row">
+          <label>활동일<select id="fDay"></select></label>
+          <label>팀<select id="fTeam"></select></label>
+        </div>
+        <label>활동 유형<select id="fType"></select></label>
+        <div class="f-row">
+          <label id="wMember">팀원<select id="fMember"></select></label>
+          <label id="wQty"><span id="qtyLabel">시간</span><input id="fQty" type="number" min="0" step="0.5" inputmode="decimal"></label>
+        </div>
+        <label id="wTarget"><span id="targetLabel">대상</span><input id="fTarget" list="zoneNames" placeholder=""></label>
+        <label id="wPts">포인트 (감점은 음수)<input id="fPts" type="number" step="5" inputmode="numeric"></label>
+        <label>내부 메모 <small class="muted">(공개 페이지에 표시되지 않음)</small><input id="fMemo" placeholder="예: 인증 사진 3장 확인, 14:00–16:30"></label>
+        <div class="f-preview" id="fPreview"></div>
+        <div class="f-warn" id="fWarn" hidden></div>
+        <div class="f-btns">
+          <button class="btn primary" type="submit" id="fSubmit">추가</button>
+          <button class="btn" type="button" id="fForce" hidden>경고 무시하고 추가</button>
+        </div>
+        <datalist id="zoneNames"></datalist>
+      </form>
+
+      <div class="a-side">
+        <div class="panel">
+          <div class="panel-head"><h3>운영 알림 · 자동 제안</h3><span class="muted" id="sugDay"></span></div>
+          <ul class="sug" id="suggestions"></ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>현황 미리보기</h3><span class="muted" id="prevMeta"></span></div>
+          <table class="a-table" id="standings"></table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>팀원별 학습 시간</h3><span class="muted">개인 + 공동 공부 (선택한 활동일)</span></div>
+          <div id="matrix"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>최근 입력</h3><button class="btn small" type="button" id="undo" hidden>↶ 마지막 입력 취소</button></div>
+          <ul class="recent" id="recent"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 원장 -->
+  <section class="a-tab" id="tab-ledger" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>포인트 원장 <span class="muted" id="ledgerCount"></span></h3>
+        <div class="f-row tight">
+          <select id="lDay"><option value="">전체 일자</option></select>
+          <select id="lTeam"><option value="">전체 팀</option></select>
+          <select id="lType"><option value="">전체 유형</option></select>
+        </div>
+      </div>
+      <div class="a-scroll"><table class="a-table" id="ledgerTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 팀 관리 -->
+  <section class="a-tab" id="tab-teams" hidden>
+    <div class="panel">
+      <div class="panel-head"><h3>팀 구성</h3><button class="btn small primary" id="addTeam" type="button">+ 팀 추가</button></div>
+      <p class="note" style="margin-top:0">멘토 1명 · 멘티 2명이 기본입니다. 공개 데이터 파일에 이름이 포함되므로 필요하면 이니셜/닉네임을 쓰세요. 팀명·슬로건은 공개 페이지에 표시됩니다.</p>
+      <div id="teamList" class="team-list"></div>
+    </div>
+  </section>
+
+  <!-- 공개 -->
+  <section class="a-tab" id="tab-publish" hidden>
+    <div class="a-grid">
+      <div class="panel">
+        <h3>공개 범위</h3>
+        <p class="note" style="margin-top:4px">매일 정오, 전날 활동까지 공개합니다. 이 값까지의 기록만 공개 페이지에 나타납니다.</p>
+        <label style="margin-top:10px">공개할 마지막 활동일<select id="pThrough"></select></label>
+        <h3 style="margin-top:22px">운영진 코멘트 <span class="muted" id="noteDayLbl"></span></h3>
+        <p class="note" style="margin-top:4px">한 줄에 하나씩. 항해 일지에 그대로 추가됩니다. (예: 3팀, 특별 웜홀 보너스 획득)</p>
+        <label>일지 날짜<select id="nDay"></select></label>
+        <textarea id="nText" rows="5" placeholder="오늘의 탐사 기록에 추가할 문장"></textarea>
+        <h3 style="margin-top:22px">배포 순서</h3>
+        <ol class="steps">
+          <li>인증 검수 후 <b>기록 입력</b> 탭에서 포인트를 입력</li>
+          <li>공개 범위를 전날 활동일로 설정</li>
+          <li><b>race.js 내보내기</b> → 저장소의 <code>data/race.js</code>를 교체해 업로드</li>
+          <li>아래 항해 일지를 복사해 오픈채팅방에 공지</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>항해 일지 (카톡 공지용)</h3><button class="btn small primary" id="copyLog" type="button">복사</button></div>
+        <pre class="logtext" id="logText"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="a-tab" id="tab-settings" hidden>
+    <div class="panel a-form" style="max-width:640px">
+      <h3>대회 설정</h3>
+      <div class="f-row">
+        <label>DAY 01 날짜<input type="date" id="sStart"></label>
+        <label>활동 일수<input type="number" id="sDays" min="1" max="30"></label>
+        <label>목적지 (광년)<input type="number" id="sGoal" min="50" step="50"></label>
+      </div>
+      <label>학생회 인스타그램 계정 <small class="muted">(DM 신청 버튼에 연결, @ 없이)</small><input id="sInsta" placeholder="예: seoil_smart_outlier"></label>
+      <label>공식 오픈채팅방 URL<input id="sChat" placeholder="https://open.kakao.com/o/..."></label>
+      <label>공개 사이트 URL <small class="muted">(항해 일지에 링크 포함)</small><input id="sSite" placeholder="https://..."></label>
+      <div class="f-btns"><button class="btn primary" type="button" id="saveSettings">설정 저장</button></div>
+      <hr class="a-hr">
+      <h3>작업본 관리</h3>
+      <p class="note">입력 내용은 이 브라우저에 자동 저장됩니다. 다른 기기에서 이어서 작업하려면 race.js를 내보내고 불러오세요.</p>
+      <div class="f-btns">
+        <button class="btn" type="button" id="loadDemo">데모 데이터 불러오기</button>
+        <button class="btn" type="button" id="resetOfficial">공식 race.js로 되돌리기</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-rocket" viewBox="0 0 32 32"><path d="M16 2c4.8 3.2 7.2 8 7.2 14.2v6.2l-2.6 2.6h-9.2l-2.6-2.6v-6.2C8.8 10 11.2 5.2 16 2z" fill="currentColor"/><circle cx="16" cy="13" r="3" fill="#0b1026"/><path d="M8.8 17.5L4 22.5V27l5.6-3.2zM23.2 17.5l4.8 5V27l-5.6-3.2z" fill="currentColor" opacity=".75"/></symbol>
+</defs></svg>
+
+<script src="js/engine.js"></script>
+<script src="data/race.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

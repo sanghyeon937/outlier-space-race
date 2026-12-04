@@ -1,0 +1,368 @@
+/*!
+ * OUTLIER SPACE RACE — rules engine
+ * 공개 페이지(app.js)와 운영 도구(admin.js)가 함께 사용하는 계산 로직.
+ * 데이터 원본은 "원장(ledger)" 하나뿐이며, 날짜별 순위·위치·항해 일지는 모두 여기서 파생된다.
+ */
+(function (root) {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * 활동 유형 (기획안 기준 점수)
+   *  per    : 단위당 포인트 (qty 곱)
+   *  step   : 입력 단위 (0.5시간 = 30분 단위 인정)
+   *  member : 개인별 한도 체크를 위해 팀원 지정 필요
+   *  cap    : 1인당 하루 한도
+   *  once   : 'event' 대회 기간 1회 · 'day' 하루 1회 · 'target' 대상(행성)별 1회
+   *  max    : 대회 기간 최대 횟수
+   *  study  : 블랙홀 탈출 에너지로 인정되는 순수 학습
+   *  log    : 공개 항해 일지에 기록
+   *  secret : 참가자에게 사전 비공개 (운영 도구에서만 노출)
+   * ------------------------------------------------------------------ */
+  var TYPES = {
+    study_solo:     { label: '개인 공부', group: '개인 활동', unit: '시간', per: 10, step: 0.5, member: true, study: true, cap: 8 },
+    note:           { label: '전공 필기본 제출', group: '개인 활동', unit: '건', per: 20, step: 1, member: true, cap: 2 },
+    study_team:     { label: '팀 공동 공부', group: '팀 활동', unit: '시간', per: 50, step: 0.5, study: true },
+    daily2h:        { label: '팀원 전원 하루 2시간 이상 공부', group: '팀 보너스', per: 50, once: 'day' },
+    meal:           { label: '팀원 전원 함께 밥 먹기', group: '팀 보너스', per: 100, once: 'event', log: '팀 전원 우주식 식사 완료' },
+    teamname:       { label: '팀명 및 팀 슬로건 제작', group: '팀 보너스', per: 20, once: 'event', log: '탐사선 명명식 완료' },
+    streak3:        { label: '팀원 전원 3일 연속 학습 인증', group: '팀 보너스', per: 100, once: 'event', log: '3일 연속 학습 인증 달성' },
+    streak7:        { label: '팀원 전원 7일 연속 학습 인증', group: '팀 보너스', per: 300, once: 'event', log: '7일 연속 학습 인증 달성' },
+    planet_first:   { label: '특별 행성 최초 도달', group: '특별 이벤트', per: 100, once: 'target', target: true, log: '특별 행성 최초 도달' },
+    planet_mission: { label: '행성 특별 미션 달성', group: '특별 이벤트', per: 50, once: 'target', target: true, log: '행성 특별 미션 달성' },
+    event:          { label: '특별 이벤트 보너스', group: '특별 이벤트', custom: true, target: true, log: '특별 이벤트' },
+    underdog:       { label: '긴급 보급선 (최하위 지원)', group: '특별 이벤트', per: 50, max: 3, secret: true, log: '긴급 보급선 도착' },
+    pvp:            { label: 'PVP 피격', group: 'PVP·패널티', per: -100, target: true, log: 'PVP 공격 피격' },
+    penalty_drink:  { label: '패널티: 너무 친해져서 같이 술 마시기', group: 'PVP·패널티', per: -999, log: '패널티 — 함께 술 마시기' },
+    penalty_pc:     { label: '패널티: 공부하자고 만나서 PC방 가기', group: 'PVP·패널티', per: -999, log: '패널티 — 공부하자더니 PC방' },
+    adjust:         { label: '점수 정정', group: '운영', custom: true },
+    bh_enter:       { label: '블랙홀 진입', group: '블랙홀', per: 0, once: 'event', secret: true, log: '블랙홀에 빨려 들어감' },
+    bh_escape:      { label: '블랙홀 탈출 성공', group: '블랙홀', per: 0, once: 'event', secret: true, log: '블랙홀 탈출 성공 — 정상 항해 재개' },
+    bh_fail:        { label: '블랙홀 탈출 실패 (5광년 차감)', group: '블랙홀', per: -50, once: 'event', secret: true, log: '블랙홀 탈출 실패 — 5광년 잃고 강제 탈출' }
+  };
+
+  var ZONES = [
+    { d: 0,   en: 'EARTH',            ko: '지구',           desc: '지구 출발' },
+    { d: 50,  en: 'LUNAR BASE',       ko: '달 탐사 기지',   desc: '달 탐사 기지' },
+    { d: 100, en: 'CAFFEINE PLANET',  ko: '카페인 행성',    desc: '카페인 행성' },
+    { d: 150, en: 'ASTEROID BELT',    ko: '소행성 지대',    desc: '소행성 지대' },
+    { d: 200, en: 'KNOWLEDGE PLANET', ko: '지식의 행성',    desc: '지식의 행성' },
+    { d: 250, en: 'WORMHOLE ZONE',    ko: '웜홀 지대',      desc: '웜홀 지대' },
+    { d: 300, en: 'OUTLIER STATION',  ko: '중간 우주정거장', desc: '중간 우주정거장' },
+    { d: 350, en: 'BLACK HOLE',       ko: '블랙홀',         desc: '미확인 위험 구역', secret: true },
+    { d: 400, en: 'GUARDIAN PLANET',  ko: '학점 수호 행성', desc: '학점 수호 행성' },
+    { d: 450, en: 'UNKNOWN GALAXY',   ko: '미지의 은하',    desc: '미지의 은하' },
+    { d: 500, en: 'A+ PLANET',        ko: 'A+ 행성',        desc: 'A+ 행성' },
+    { d: 550, en: 'FINAL NEBULA',     ko: '최후의 성운',    desc: '최후의 성운' },
+    { d: 600, en: 'VACATION PLANET',  ko: '종강 행성',      desc: '최종 목적지' }
+  ];
+
+  var DEFAULT_CONFIG = {
+    season: '2026 학점 멸망전 : SPACE RACE',
+    startDate: '2026-12-09',  // DAY 01 활동일
+    days: 10,                 // 12/9 ~ 12/18
+    goal: 600,                // 종강 행성
+    pointsPerLy: 10,
+    blackhole: { at: 350, escapePoints: 50, hours: 48 },
+    schedule: {
+      recruitStart: '2026-12-04', recruitEnd: '2026-12-07',
+      matching: '2026-12-08', finalReview: '2026-12-19', results: '2026-12-21'
+    },
+    links: { instagram: '', apply: '', openChat: '', site: '' }
+  };
+
+  /* ------------------------------ utils ------------------------------ */
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function fmtLy(n) {
+    var r = round1(n);
+    return (r % 1 === 0 ? r.toFixed(0) : r.toFixed(1));
+  }
+  function fmtPts(n) { return (n > 0 ? '+' : '') + n.toLocaleString('ko-KR'); }
+
+  function merge(base, over) {
+    var out = {};
+    Object.keys(base).forEach(function (k) {
+      var b = base[k], o = over ? over[k] : undefined;
+      if (b && typeof b === 'object' && !Array.isArray(b)) out[k] = merge(b, o || {});
+      else out[k] = (o === undefined || o === null || o === '') ? b : o;
+    });
+    if (over) Object.keys(over).forEach(function (k) { if (!(k in out)) out[k] = over[k]; });
+    return out;
+  }
+
+  function normalize(data) {
+    data = data || {};
+    var cfg = merge(DEFAULT_CONFIG, data.config || {});
+    return {
+      version: data.version || 1,
+      updatedAt: data.updatedAt || null,
+      publishedThrough: (data.publishedThrough === 0 || data.publishedThrough) ? +data.publishedThrough : null,
+      config: cfg,
+      zones: (data.zones && data.zones.length ? data.zones : ZONES).slice().sort(function (a, b) { return a.d - b.d; }),
+      teams: (data.teams || []).slice().sort(function (a, b) { return (a.no || 0) - (b.no || 0); }),
+      ledger: (data.ledger || []).slice(),
+      notes: data.notes || {}
+    };
+  }
+
+  function entryPoints(e) {
+    if (typeof e.pts === 'number') return e.pts;
+    var t = TYPES[e.type];
+    if (!t) return 0;
+    if (t.custom) return +e.pts || 0;
+    return Math.round(t.per * (t.unit ? (+e.qty || 0) : 1));
+  }
+
+  function teamLabel(t) { return t ? (t.no + '팀') : '?'; }
+  function teamFull(t) { return t ? (t.no + '팀' + (t.name ? ' ' + t.name : '')) : '?'; }
+
+  /* 날짜: DAY n ↔ 활동일 (KST 기준 문자열 계산) */
+  function dayDate(cfg, n) {
+    var p = cfg.startDate.split('-').map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n - 1));
+    return d;
+  }
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtDate(d, withDay) {
+    return (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + (withDay ? '(' + WD[d.getUTCDay()] + ')' : '');
+  }
+
+  /* ------------------------------------------------------------------ *
+   * compute(data) → 날짜별 스냅샷
+   *  snapshots[d] (d = 0..maxDay) : DAY d 활동까지 반영된 상태
+   * ------------------------------------------------------------------ */
+  function compute(raw) {
+    var data = normalize(raw);
+    var cfg = data.config, ppl = cfg.pointsPerLy, bhAt = cfg.blackhole.at;
+    var teams = data.teams;
+    var ledgerMax = data.ledger.reduce(function (m, e) { return Math.max(m, +e.day || 0); }, 0);
+    var maxDay = data.publishedThrough !== null ? data.publishedThrough : ledgerMax;
+    maxDay = Math.max(0, Math.min(maxDay, cfg.days + 3));
+
+    // team → day → entries
+    var byTeamDay = {};
+    teams.forEach(function (t) { byTeamDay[t.id] = {}; });
+    data.ledger.forEach(function (e) {
+      if (!byTeamDay[e.team]) return;
+      (byTeamDay[e.team][e.day] = byTeamDay[e.team][e.day] || []).push(e);
+    });
+
+    // 블랙홀 이벤트
+    var bh = {};
+    teams.forEach(function (t) {
+      var info = { enter: null, resolve: null, outcome: null };
+      data.ledger.forEach(function (e) {
+        if (e.team !== t.id) return;
+        if (e.type === 'bh_enter' && info.enter === null) info.enter = +e.day;
+        if ((e.type === 'bh_escape' || e.type === 'bh_fail') && info.resolve === null) {
+          info.resolve = +e.day; info.outcome = e.type === 'bh_escape' ? 'escaped' : 'failed';
+        }
+      });
+      bh[t.id] = info;
+    });
+
+    var snapshots = [];
+    var running = {}, study = {}, cats = {};
+    teams.forEach(function (t) {
+      running[t.id] = 0; study[t.id] = [];
+      cats[t.id] = { soloH: 0, teamH: 0, notes: 0, bonus: 0, pvp: 0, penalty: 0, other: 0 };
+    });
+    var goalReachedBy = null;
+
+    for (var d = 0; d <= maxDay; d++) {
+      var rows = teams.map(function (t) {
+        var list = (byTeamDay[t.id][d] || []);
+        var gained = 0, studyPts = 0;
+        var c = cats[t.id];
+        list.forEach(function (e) {
+          var p = entryPoints(e), ty = TYPES[e.type] || {};
+          gained += p;
+          if (ty.study) studyPts += p;
+          if (e.type === 'study_solo') c.soloH += +e.qty || 0;
+          else if (e.type === 'study_team') c.teamH += +e.qty || 0;
+          else if (e.type === 'note') c.notes += +e.qty || 1;
+          else if (e.type === 'pvp') c.pvp += p;
+          else if (e.type.indexOf('penalty') === 0) c.penalty += p;
+          else if (ty.group === '팀 보너스' || ty.group === '특별 이벤트') c.bonus += p;
+          else c.other += p;
+        });
+        running[t.id] += gained;
+        study[t.id][d] = studyPts;
+
+        var points = running[t.id];
+        var rawLy = points / ppl;
+        var b = bh[t.id], state = 'none', progress = 0;
+        if (b.enter !== null && d >= b.enter) {
+          if (b.resolve !== null && d >= b.resolve) state = b.outcome;
+          else {
+            state = 'trapped';
+            for (var k = b.enter + 1; k <= d; k++) progress += study[t.id][k] || 0;
+          }
+        }
+        var display = state === 'trapped' ? Math.min(rawLy, bhAt) : rawLy;
+        return {
+          id: t.id, team: t, points: points, rawLy: round1(rawLy), ly: round1(display),
+          gainedPts: gained, entries: list, bh: state,
+          bhProgress: progress / ppl, bhNeed: cfg.blackhole.escapePoints / ppl,
+          pendingLy: round1(rawLy - display),
+          cats: JSON.parse(JSON.stringify(cats[t.id]))
+        };
+      });
+
+      // 순위 (표시 거리 → 누적 포인트 → 팀 번호)
+      var sorted = rows.slice().sort(function (a, b) {
+        return (b.ly - a.ly) || (b.points - a.points) || (a.team.no - b.team.no);
+      });
+      sorted.forEach(function (r, i) {
+        var prev = sorted[i - 1];
+        r.rank = (prev && prev.ly === r.ly && prev.points === r.points) ? prev.rank : i + 1;
+      });
+
+      var prevSnap = snapshots[d - 1];
+      var events = [];
+      rows.forEach(function (r) {
+        var p = prevSnap ? prevSnap.byId[r.id] : null;
+        r.deltaLy = round1(r.ly - (p ? p.ly : 0));
+        r.rankDelta = p ? p.rank - r.rank : 0;
+        r.remaining = Math.max(0, round1(cfg.goal - r.ly));
+        r.zone = zoneAt(data.zones, r.ly);
+        if (d === 0) return;
+
+        // 구역 통과/도착
+        var from = p ? p.ly : 0, crossed = data.zones.filter(function (z) {
+          return z.d > 0 && z.d > from && z.d <= r.ly && !z.secret;
+        });
+        var firstGoal = !goalReachedBy && r.ly >= cfg.goal;
+        if (firstGoal) goalReachedBy = r.id;
+        crossed.forEach(function (z, i) {
+          var last = i === crossed.length - 1;
+          if (z.d >= cfg.goal && firstGoal) {
+            events.push({ team: r.team, kind: 'goal', text: teamLabel(r.team) + ', ' + z.ko + ' 최초 착륙!' });
+            return;
+          }
+          events.push({ team: r.team, kind: z.d >= cfg.goal ? 'goal' : 'zone',
+            text: teamLabel(r.team) + ', ' + z.ko + (last ? ' 도착' : ' 통과') });
+        });
+
+        // 원장 기반 이벤트
+        r.entries.forEach(function (e) {
+          var ty = TYPES[e.type];
+          if (!ty || !ty.log) return;
+          var text = teamLabel(r.team) + ', ';
+          if (e.type === 'planet_first' || e.type === 'planet_mission') text += (e.target ? e.target + ' ' : '') + ty.log;
+          else if (e.type === 'event') text += (e.target || ty.log);
+          else if (e.type === 'pvp') text += ty.log + (e.target ? ' (' + e.target + ')' : '');
+          else text += ty.log;
+          var ly = entryPoints(e) / ppl;
+          if (ly) text += ' (' + (ly > 0 ? '+' : '') + fmtLy(ly) + '광년)';
+          events.push({ team: r.team, kind: e.type.indexOf('bh_') === 0 ? 'blackhole' : (ly < 0 ? 'minus' : 'bonus'), text: text });
+        });
+      });
+
+      var notes = [].concat(data.notes[d] || data.notes[String(d)] || []).map(function (n) {
+        return { team: null, kind: 'note', text: n };
+      });
+      events = events.concat(notes);
+
+      var byId = {};
+      rows.forEach(function (r) { byId[r.id] = r; });
+      var revealed = rows.some(function (r) { return r.bh !== 'none'; });
+      var leader = sorted[0] || null;
+
+      snapshots.push({
+        day: d, date: d > 0 ? dayDate(cfg, d) : dayDate(cfg, 0),
+        rows: sorted, byId: byId, events: events, revealed: revealed,
+        leader: leader,
+        totalLy: round1(rows.reduce(function (s, r) { return s + Math.max(0, r.ly); }, 0)),
+        dayLy: round1(rows.reduce(function (s, r) { return s + r.deltaLy; }, 0))
+      });
+    }
+
+    // 팀별 일자 히스토리
+    var history = {};
+    teams.forEach(function (t) { history[t.id] = snapshots.map(function (s) { return s.byId[t.id].ly; }); });
+
+    return { data: data, config: cfg, zones: data.zones, teams: teams, snapshots: snapshots, maxDay: maxDay, history: history, blackholes: bh };
+  }
+
+  function zoneAt(zones, ly) {
+    var z = zones[0];
+    for (var i = 0; i < zones.length; i++) if (zones[i].d <= ly) z = zones[i];
+    return z;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * validate(data, entry) → 경고 메시지 배열 (운영 도구 입력 검증)
+   * ------------------------------------------------------------------ */
+  function validate(raw, e) {
+    var data = normalize(raw), w = [], t = TYPES[e.type];
+    if (!t) return ['알 수 없는 활동 유형입니다.'];
+    var team = data.teams.filter(function (x) { return x.id === e.team; })[0];
+    if (!team) w.push('팀을 선택하세요.');
+    if (!(e.day >= 1 && e.day <= data.config.days)) w.push('DAY는 1~' + data.config.days + ' 사이여야 합니다.');
+    if (t.unit) {
+      var q = +e.qty;
+      if (!(q > 0)) w.push('수량을 입력하세요.');
+      else if (Math.abs(q / t.step - Math.round(q / t.step)) > 1e-9) w.push(t.unit + ' 단위는 ' + t.step + ' 단위로만 인정됩니다. (30분 단위)');
+    }
+    if (t.member && !e.member) w.push('팀원을 선택하세요. (1인당 하루 한도 확인용)');
+    var same = data.ledger.filter(function (x) { return x.team === e.team && x.type === e.type && x.id !== e.id; });
+    if (t.cap && e.member) {
+      var used = same.filter(function (x) { return x.member === e.member && +x.day === +e.day; })
+        .reduce(function (s, x) { return s + (+x.qty || 0); }, 0);
+      if (used + (+e.qty || 0) > t.cap) w.push(e.member + ' 님의 DAY ' + e.day + ' ' + t.label + ' 한도 초과: 기존 ' + used + t.unit + ' + ' + (e.qty || 0) + t.unit + ' > ' + t.cap + t.unit);
+    }
+    if (t.once === 'event' && same.length) w.push(t.label + '은(는) 대회 기간 1회만 인정됩니다. (이미 DAY ' + same[0].day + '에 지급)');
+    if (t.once === 'day' && same.some(function (x) { return +x.day === +e.day; })) w.push(t.label + '은(는) 하루 1회만 인정됩니다.');
+    if (t.once === 'target') {
+      if (!e.target) w.push('행성 이름을 입력하세요.');
+      else if (same.some(function (x) { return (x.target || '').trim() === e.target.trim(); })) w.push(e.target + ' — 동일 행성 보상은 팀당 1회만 지급됩니다.');
+    }
+    if (t.max && same.length >= t.max) w.push(t.label + '은(는) 팀당 최대 ' + t.max + '회입니다. (현재 ' + same.length + '회)');
+    if (t.custom && !(+e.pts)) w.push('포인트를 입력하세요. (감점은 음수)');
+    if (e.type === 'bh_escape' || e.type === 'bh_fail') {
+      var enter = data.ledger.filter(function (x) { return x.team === e.team && x.type === 'bh_enter'; })[0];
+      if (!enter) w.push('블랙홀 진입 기록이 없습니다.');
+      else if (+e.day < +enter.day) w.push('탈출일이 진입일보다 빠릅니다.');
+      var other = data.ledger.some(function (x) { return x.team === e.team && (x.type === 'bh_escape' || x.type === 'bh_fail') && x.id !== e.id; });
+      if (other) w.push('이미 블랙홀 결과가 기록되어 있습니다.');
+    }
+    if (e.type === 'pvp' && !e.target) w.push('공격한 팀과 사유를 입력하세요. (예: 3팀 — PC방 인증)');
+    return w;
+  }
+
+  /* 카카오톡 오픈채팅방용 일일 항해 일지 */
+  function dailyLogText(model, day) {
+    var s = model.snapshots[day], cfg = model.config;
+    if (!s) return '';
+    var medals = ['🥇', '🥈', '🥉'];
+    var lines = ['🚀 OUTLIER SPACE RACE', '', 'DAY ' + pad2(day) + ' — 우주 탐사 항해 일지', ''];
+    s.rows.forEach(function (r) {
+      var m = r.rank <= 3 ? medals[r.rank - 1] : r.rank + '위';
+      lines.push(m + ' ' + teamFull(r.team) + ': ' + fmtLy(r.ly) + '광년' + (r.bh === 'trapped' ? ' 🕳️' : ''));
+    });
+    lines.push('', '오늘의 탐사 기록');
+    if (s.events.length) s.events.forEach(function (e) { lines.push('- ' + e.text); });
+    else lines.push('- 고요한 우주… 특이사항 없음');
+    var last = day >= cfg.days;
+    lines.push('');
+    if (!last) lines.push('인증 마감: 오늘 23:59', '다음 탐사 현황 공개: 내일 12:00', '');
+    else lines.push('모든 활동 인증이 마감되었습니다.', '최종 결과 발표: ' + fmtDate(parseISO(cfg.schedule.results), true), '');
+    if (s.leader) {
+      var rem = round1(cfg.goal - s.leader.ly);
+      lines.push(rem > 0 ? '종강 행성까지 앞으로 ' + fmtLy(rem) + '광년.' : '선두 탐사선, 종강 행성 도달 완료!');
+    }
+    if (cfg.links.site) lines.push('', '🛰 실시간 탐사 지도: ' + cfg.links.site);
+    lines.push('', 'GOOD LUCK, OUTLIERS.');
+    return lines.join('\n');
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function parseISO(s) { var p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
+
+  root.Race = {
+    TYPES: TYPES, ZONES: ZONES, DEFAULT_CONFIG: DEFAULT_CONFIG,
+    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints,
+    dailyLogText: dailyLogText, teamLabel: teamLabel, teamFull: teamFull,
+    fmtLy: fmtLy, fmtPts: fmtPts, fmtDate: fmtDate, dayDate: dayDate, parseISO: parseISO, pad2: pad2, round1: round1
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -3,25 +3,29 @@
   'use strict';
   var R = window.Race;
   var model = R.compute(window.RACE_DATA || {});
-  var cfg = model.config;
+  var cfg = model.config, sch = cfg.schedule;
   var NS = 'http://www.w3.org/2000/svg';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
 
   var PALETTE = ['#ff6b81', '#4dabf7', '#ffd43b', '#5ef0a0', '#c77dff', '#ff922b', '#3bc9db', '#f783ac', '#a9e34b', '#e599f7'];
   function color(t) { return t.color || PALETTE[(t.no - 1) % PALETTE.length]; }
+  var ZCOL = ['#4dabf7', '#dee2e6', '#c08552', '#868e96', '#74c0fc', '#9775fa', '#5ee7ff', '#a77bff', '#5ef0a0', '#f783ac', '#ffd43b', '#e599f7', '#ff922b'];
 
   var params = new URLSearchParams(location.search);
   var day = clampDay(params.has('day') ? +params.get('day') : model.maxDay);
   function clampDay(d) { return Math.max(0, Math.min(isNaN(d) ? model.maxDay : d, model.maxDay)); }
+  var hasTeams = model.teams.length > 0;
 
   if (window.RACE_DEMO) $('demoBanner').hidden = false;
 
   /* ============================== stars ============================== */
   (function stars() {
-    var c = $('stars'), ctx = c.getContext('2d'), timer;
+    var c = $('stars'), ctx = c.getContext('2d'), timer, lastW = 0;
     function draw() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+      lastW = w;
       c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
       var n = Math.round(w * h / 2600), seed = 7;
       function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
@@ -33,31 +37,48 @@
       }
     }
     draw();
-    addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(draw, 200); }, { passive: true });
+    // 모바일에서 주소창이 접힐 때(높이만 변함)는 다시 그리지 않는다
+    addEventListener('resize', function () { if (innerWidth === lastW) return; clearTimeout(timer); timer = setTimeout(draw, 200); }, { passive: true });
   })();
 
-  /* ============================== map ============================== */
-  var map = $('map'), mapScroll = $('mapScroll');
-  var M = { W: 1200, L: 64, R: 70, top: 96, laneH: 48, bottom: 30 };
-  var ZCOL = ['#4dabf7', '#dee2e6', '#c08552', '#868e96', '#74c0fc', '#9775fa', '#5ee7ff', '#a77bff', '#5ef0a0', '#f783ac', '#ffd43b', '#e599f7', '#ff922b'];
+  /* ============================== map ==============================
+   * 화면 폭에 맞춰 직접 그린다 (1 SVG 단위 = 1 CSS px).
+   *  - 넓은 화면: 모든 구역 이름 표시
+   *  - 좁은 화면: 가로 스크롤 없이 전체 항로가 한눈에 들어오는 축약형
+   */
+  var mapEl = $('map'), mapBox = $('mapBox');
   var maxAll = 0;
   model.snapshots.forEach(function (s) { s.rows.forEach(function (r) { maxAll = Math.max(maxAll, r.ly); }); });
-  var scaleMax = Math.max(cfg.goal + 20, Math.ceil((maxAll + 30) / 50) * 50);
-  function X(ly) { return M.L + Math.max(0, ly) / scaleMax * (M.W - M.L - M.R); }
+  var scaleMax = Math.max(cfg.goal, Math.ceil(maxAll / 50) * 50);
+  var M = null, ships = {}, secretNodes = [], secretState = null;
+  var introPending = false;   // 지도가 화면에 들어올 때 지구에서 현재 위치까지 날아가는 연출
+
+  function layout() {
+    var w = Math.max(280, Math.round(mapBox.clientWidth || 0));
+    return w < 700
+      ? { compact: true, W: w, L: 30, R: 30, top: 54, laneH: 42, bottom: 28, k: .8 }
+      : { compact: false, W: w, L: 40, R: 56, top: 88, laneH: 48, bottom: 32, k: 1 };
+  }
+  function X(ly) { return M.L + Math.max(0, Math.min(ly, scaleMax)) / scaleMax * (M.W - M.L - M.R); }
   function el(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
     for (var k in attrs) n.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(n);
     return n;
   }
-  var ships = {}, secretNodes = [];
+  function zlabel(g, x, i, text, anchor) {
+    var y = M.compact ? 18 : (i % 2 ? 42 : 22);
+    var dx = anchor === 'start' ? -8 : (anchor === 'end' ? 8 : 0);
+    el('text', { x: x + dx, y: y, 'text-anchor': anchor, class: 'z-ko' }, g).textContent = text;
+  }
 
-  function buildMap() {
+  function buildMap(snap) {
+    M = layout();
     var teams = model.teams, n = Math.max(teams.length, 1);
     var H = M.top + n * M.laneH + M.bottom;
-    map.setAttribute('viewBox', '0 0 ' + M.W + ' ' + H);
-    map.innerHTML = '';
-    var defs = el('defs', {}, map);
+    mapEl.setAttribute('viewBox', '0 0 ' + M.W + ' ' + H);
+    mapEl.innerHTML = ''; ships = {}; secretNodes = []; secretState = null;
+    var defs = el('defs', {}, mapEl);
     defs.innerHTML =
       '<radialGradient id="g-goal"><stop offset="0" stop-color="#ffcc66" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="g-bh"><stop offset=".35" stop-color="#000"/><stop offset=".7" stop-color="#5b2bbf" stop-opacity=".8"/><stop offset="1" stop-color="#a77bff" stop-opacity="0"/></radialGradient>' +
@@ -67,84 +88,67 @@
       }).join('');
 
     // 구역
-    var zg = el('g', {}, map);
+    var zg = el('g', {}, mapEl), py = M.top - (M.compact ? 16 : 24), lastI = model.zones.length - 1;
     model.zones.forEach(function (z, i) {
-      var x = X(z.d), goal = z.d === cfg.goal, row = i % 2;
-      el('line', { x1: x, x2: x, y1: M.top - 8, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
-      var g = el('g', { 'data-zone': z.d }, zg);
-      var pr = goal ? 13 : (z.d === 0 ? 10 : 7), py = M.top - 22;
-      if (goal) el('circle', { cx: x, cy: py, r: 30, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
-      if (z.secret) {
-        var sg = el('g', {}, g);
-        secretNodes.push({ z: z, g: sg, x: x, y: py, row: row });
-      } else {
-        el('circle', { cx: x, cy: py, r: pr, fill: ZCOL[i % ZCOL.length], opacity: .95 }, g);
-        if (z.d === 50 || z.d === 400) el('ellipse', { cx: x, cy: py, rx: pr + 5, ry: 2.5, fill: 'none', stroke: ZCOL[i % ZCOL.length], 'stroke-opacity': .6 }, g);
-        label(g, x, row, z.ko, z.en);
+      var x = X(z.d), goal = z.d === cfg.goal, major = z.d % 100 === 0;
+      if (!M.compact || major) {
+        el('line', { x1: x, x2: x, y1: M.top - 6, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
+        el('text', { x: x, y: H - 10, 'text-anchor': 'middle', class: 'z-d' }, zg).textContent = z.d;
       }
-      var t = el('text', { x: x, y: H - 10, 'text-anchor': 'middle', class: 'z-d' }, zg);
-      t.textContent = z.d;
+      var g = el('g', {}, zg);
+      var pr = (goal ? 12 : (z.d === 0 ? 9 : 6.5)) * (M.compact ? .62 : 1);
+      if (goal) el('circle', { cx: x, cy: py, r: pr * 2.3, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
+      if (z.secret) { secretNodes.push({ z: z, g: g, x: x, y: py, i: i }); return; }
+      el('circle', { cx: x, cy: py, r: pr, fill: ZCOL[i % ZCOL.length], opacity: .95 }, g);
+      if (!M.compact && (z.d === 50 || z.d === 400)) el('ellipse', { cx: x, cy: py, rx: pr + 5, ry: 2.5, fill: 'none', stroke: ZCOL[i % ZCOL.length], 'stroke-opacity': .6 }, g);
+      if (!M.compact || i === 0 || i === lastI) zlabel(g, x, i, z.ko, i === 0 ? 'start' : (i === lastI ? 'end' : 'middle'));
     });
 
     // 레인 + 탐사선
-    var lg = el('g', {}, map);
+    var lg = el('g', {}, mapEl), k = M.k;
     teams.forEach(function (t, i) {
       var y = M.top + i * M.laneH + M.laneH / 2, c = color(t);
-      el('line', { x1: M.L, x2: M.W - 20, y1: y, y2: y, class: 'lane' }, lg);
-      var ll = el('text', { x: 14, y: y + 4, class: 'lane-label' }, lg);
-      ll.textContent = t.no + '팀';
-      el('circle', { cx: 8, cy: y, r: 3, fill: c }, lg);
-
+      el('line', { x1: M.L, x2: M.W - M.R, y1: y, y2: y, class: 'lane' }, lg);
       var trail = el('rect', { x: 0, y: -1.5, width: 1, height: 3, rx: 1.5, fill: 'url(#g-trail-' + t.id + ')', class: 'trail' }, lg);
-      trail.style.transition = 'transform 1.1s cubic-bezier(.22,.9,.25,1)';
-      trail.style.transform = 'translate(' + M.L + 'px,' + y + 'px) scaleX(0)';
-
-      var g = el('g', { class: 'ship', tabindex: 0, role: 'button', 'data-id': t.id }, lg);
-      g.style.transform = 'translate(' + M.L + 'px,' + y + 'px)';
-      el('ellipse', { cx: -16, cy: 0, rx: 12, ry: 4.2, fill: 'url(#g-flame)', class: 'flame' }, g);
-      var ring = el('circle', { r: 19, fill: 'none', stroke: '#a77bff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: 0 }, g);
+      var g = el('g', { class: 'ship', tabindex: 0, role: 'button' }, lg);
+      el('ellipse', { cx: -16 * k, cy: 0, rx: 12 * k, ry: 4.2 * k, fill: 'url(#g-flame)', class: 'flame' }, g);
+      var ring = el('circle', { r: 19 * k, fill: 'none', stroke: '#a77bff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: 0 }, g);
       var body = el('g', { class: 'body' }, g);
-      el('use', { href: '#i-rocket', x: -14, y: -14, width: 28, height: 28, transform: 'rotate(90)', color: c }, body);
-      var tag = el('g', {}, g);
-      var bg = el('rect', { x: 18, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.82)', stroke: c, 'stroke-opacity': .7, class: 'tag-bg' }, tag);
-      var tx = el('text', { x: 28, y: 4.5, class: 'team-ly' }, tag);
-      ships[t.id] = { g: g, trail: trail, y: y, tag: tag, bg: bg, tx: tx, ring: ring, team: t };
+      el('use', { href: '#i-rocket', x: -14 * k, y: -14 * k, width: 28 * k, height: 28 * k, transform: 'rotate(90)', color: c }, body);
+      var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .75, class: 'tag-bg' }, g);
+      var tx = el('text', { x: 0, y: 4.3, class: 'team-ly' }, g);
+      ships[t.id] = { g: g, trail: trail, y: y, bg: bg, tx: tx, ring: ring, team: t };
       g.addEventListener('click', function () { openTeam(t.id); });
       g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTeam(t.id); } });
     });
 
     if (!teams.length) {
-      var msg = el('text', { x: M.W / 2, y: M.top + M.laneH / 2 + 5, 'text-anchor': 'middle', class: 'lane-label' }, map);
-      msg.textContent = '팀 매칭 발표 후 탐사선이 발사대에 배치됩니다 (' + R.fmtDate(R.parseISO(cfg.schedule.matching), true) + ')';
+      el('text', { x: M.W / 2, y: M.top + M.laneH / 2 + 5, 'text-anchor': 'middle', class: 'map-msg' }, mapEl)
+        .textContent = '탐사선 발사 대기 중';
     }
-  }
-
-  function label(g, x, row, ko, en) {
-    var anchor = x < 90 ? 'start' : (x > M.W - 90 ? 'end' : 'middle');
-    var dx = anchor === 'start' ? -10 : (anchor === 'end' ? 10 : 0);
-    var y = row ? 46 : 20;
-    var a = el('text', { x: x + dx, y: y, 'text-anchor': anchor, class: 'z-ko' }, g); a.textContent = ko;
-    var b = el('text', { x: x + dx, y: y + 13, 'text-anchor': anchor, class: 'z-en' }, g); b.textContent = en;
+    updateMap(snap);
   }
 
   function drawSecrets(revealed) {
+    var k = M.compact ? .56 : .8;
     secretNodes.forEach(function (s) {
-      s.g.innerHTML = '';
+      while (s.g.firstChild) s.g.removeChild(s.g.firstChild);
       if (revealed) {
-        el('circle', { cx: s.x, cy: s.y, r: 20, fill: 'url(#g-bh)', class: 'bh-swirl' }, s.g);
-        el('ellipse', { cx: s.x, cy: s.y, rx: 16, ry: 5, fill: 'none', stroke: '#c9a8ff', 'stroke-width': 1.2, opacity: .8, class: 'bh-swirl' }, s.g);
-        el('circle', { cx: s.x, cy: s.y, r: 6, fill: '#000' }, s.g);
-        label(s.g, s.x, s.row, s.z.ko, s.z.en);
+        el('circle', { cx: s.x, cy: s.y, r: 20 * k, fill: 'url(#g-bh)', class: 'bh-swirl' }, s.g);
+        el('ellipse', { cx: s.x, cy: s.y, rx: 16 * k, ry: 5 * k, fill: 'none', stroke: '#c9a8ff', 'stroke-width': 1.2, opacity: .8, class: 'bh-swirl' }, s.g);
+        el('circle', { cx: s.x, cy: s.y, r: 6 * k, fill: '#000' }, s.g);
+        zlabel(s.g, s.x, s.i, s.z.ko, 'middle');
       } else {
-        el('circle', { cx: s.x, cy: s.y, r: 7, fill: 'none', stroke: '#8f97c2', 'stroke-dasharray': '2 3' }, s.g);
-        label(s.g, s.x, s.row, '???', 'UNKNOWN SIGNAL');
+        el('circle', { cx: s.x, cy: s.y, r: M.compact ? 4 : 6.5, fill: 'none', stroke: '#8f97c2', 'stroke-dasharray': '2 3' }, s.g);
+        if (!M.compact) zlabel(s.g, s.x, s.i, '???', 'middle');
       }
     });
   }
 
-  function updateMap(snap, scroll) {
-    drawSecrets(snap.revealed);
-    var leaderX = M.L;
+  function updateMap(snap) {
+    if (secretState !== snap.revealed) { drawSecrets(snap.revealed); secretState = snap.revealed; }
+    var list = [];
+    // 1) 위치·텍스트를 먼저 모두 적용하고 2) 그다음에 글자 폭을 잰다 (중간에 레이아웃이 계산되면 애니메이션이 튄다)
     snap.rows.forEach(function (r) {
       var s = ships[r.id]; if (!s) return;
       var x = X(r.ly);
@@ -153,118 +157,134 @@
       s.g.classList.toggle('trapped', r.bh === 'trapped');
       s.ring.setAttribute('opacity', r.bh === 'trapped' ? 1 : 0);
       s.tx.textContent = s.team.no + '팀 · ' + R.fmtLy(r.ly) + '광년';
-      var w = s.tx.textContent.length * 6.6 + 18;
-      var flip = x + 24 + w > M.W - 4;
-      s.bg.setAttribute('width', w);
-      s.bg.setAttribute('x', flip ? -18 - w : 18);
-      s.tx.setAttribute('x', flip ? -18 - w + 9 : 27);
-      s.g.setAttribute('aria-label', R.teamFull(s.team) + ', ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위');
-      if (r.rank === 1) leaderX = x;
+      s.g.setAttribute('aria-label', R.teamFull(s.team) + ', ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위. 눌러서 상세 보기');
+      list.push({ s: s, x: x });
     });
-    if (scroll && mapScroll.scrollWidth > mapScroll.clientWidth + 4) {
-      var ratio = mapScroll.scrollWidth / M.W;
-      mapScroll.scrollTo({ left: Math.max(0, leaderX * ratio - mapScroll.clientWidth * .65), behavior: scroll === 'smooth' ? 'smooth' : 'auto' });
-    }
+    list.forEach(function (o) {
+      var s = o.s, tw = 0;
+      try { tw = s.tx.getComputedTextLength(); } catch (e) { /* 숨겨진 상태 */ }
+      if (!tw) tw = s.tx.textContent.length * 7.4;
+      var w = tw + 20, off = 17 * M.k + 3;
+      var left = (o.x + off + w > M.W - 4) ? -(off + 8 * M.k) - w : off;   // 오른쪽 끝에서는 꼬리표를 왼쪽으로
+      s.bg.setAttribute('width', w);
+      s.bg.setAttribute('x', left);
+      s.tx.setAttribute('x', left + 10);
+    });
   }
 
-  /* ============================== panels ============================== */
+  var resizeTimer, builtW = 0;
+  addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (Math.abs(mapBox.clientWidth - builtW) < 2) return;
+      builtW = mapBox.clientWidth;
+      buildMap(model.snapshots[introPending ? 0 : day]);
+    }, 150);
+  }, { passive: true });
+
+  /* ============================== race panels ============================== */
   function renderTicks() {
     var html = '';
     for (var d = 0; d <= cfg.days; d++) {
-      var dis = d > model.maxDay;
-      html += '<button class="tick" role="tab" data-day="' + d + '" aria-selected="' + (d === day) + '"' + (dis ? ' disabled' : '') + '>' +
-        '<b>' + (d === 0 ? '발사' : R.pad2(d)) + '</b>' + R.fmtDate(R.dayDate(cfg, d === 0 ? 0 : d)) + '</button>';
+      html += '<button class="tick" role="tab" data-day="' + d + '" aria-selected="' + (d === day) + '"' + (d > model.maxDay ? ' disabled' : '') + '>' +
+        (d === 0 ? '<b>출발</b><span>지구</span>' : '<b>DAY ' + d + '</b><span>' + R.fmtDate(R.dayDate(cfg, d)) + '</span>') + '</button>';
     }
     $('dayTicks').innerHTML = html;
   }
 
+  var zoneListState = null;
+  function renderZones(s) {
+    if (zoneListState === s.revealed) return;
+    zoneListState = s.revealed;
+    $('zoneList').innerHTML = model.zones.map(function (z, i) {
+      var hide = z.secret && !s.revealed;
+      return '<li class="' + (hide ? 'secret' : '') + '" style="--c:' + (z.secret ? '#a77bff' : ZCOL[i % ZCOL.length]) + '"><i></i><b>' + z.d + '</b><span>' + (hide ? '??? 미확인 신호' : esc(z.ko)) + '</span></li>';
+    }).join('');
+  }
+
   function renderStats(s) {
-    var L = s.leader;
-    var items = [
-      ['선두 탐사선', L && L.ly > 0 ? esc(R.teamLabel(L.team)) + ' <small>' + R.fmtLy(L.ly) + '광년</small>' : '—'],
-      ['종강 행성까지', L ? (L.ly >= cfg.goal ? '도착!' : R.fmtLy(cfg.goal - L.ly) + '<small>광년</small>') : cfg.goal + '<small>광년</small>'],
-      [day ? 'DAY ' + R.pad2(day) + ' 전체 이동' : '오늘 전체 이동', '+' + R.fmtLy(Math.max(0, s.dayLy)) + '<small>광년</small>'],
-      ['전 팀 누적 이동', R.fmtLy(s.totalLy) + '<small>광년</small>']
+    var box = $('stats');
+    box.hidden = !hasTeams;
+    if (!hasTeams) return;
+    var L = s.leader, top = null;
+    if (day) s.rows.forEach(function (r) { if (r.deltaLy > 0 && (!top || r.deltaLy > top.deltaLy)) top = r; });
+    var cells = [
+      ['선두', L && L.ly > 0 ? esc(R.teamLabel(L.team)) + '<small>' + R.fmtLy(L.ly) + '광년</small>' : '—'],
+      ['종강 행성까지', L && L.ly >= cfg.goal ? '도착!' : R.fmtLy(cfg.goal - Math.max(0, L ? L.ly : 0)) + '<small>광년</small>'],
+      [day ? 'DAY ' + day + ' 추진왕' : '추진왕', top ? esc(R.teamLabel(top.team)) + '<small>+' + R.fmtLy(top.deltaLy) + '광년</small>' : '—']
     ];
-    $('stats').innerHTML = items.map(function (i) { return '<div class="stat"><span>' + i[0] + '</span><b>' + i[1] + '</b></div>'; }).join('');
+    box.innerHTML = cells.map(function (c) { return '<div class="stat"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>'; }).join('');
+  }
+
+  function zoneName(z, s) { return z.secret && !s.revealed ? '???' : z.ko; }
+  function whereText(r, s) {
+    if (r.bh === 'trapped') return r.bhProgress >= r.bhNeed ? '탈출 에너지 충전 완료 · 탈출 판정 대기 중'
+      : '탈출 에너지 ' + R.fmtLy(r.bhProgress) + ' / ' + R.fmtLy(r.bhNeed) + '광년 · 탈출 전까지 정지';
+    if (r.ly >= cfg.goal) return '종강 행성 도착' + (r.ly > cfg.goal ? ' · ' + R.fmtLy(r.ly - cfg.goal) + '광년 더 항해 중' : '');
+    var next = model.zones.filter(function (z) { return z.d > r.ly; })[0];
+    return next ? zoneName(next, s) + '까지 ' + R.fmtLy(next.d - Math.max(0, r.ly)) + '광년' : zoneName(r.zone, s) + ' 통과';
   }
 
   function badges(r) {
     var b = [];
-    if (r.bh === 'trapped') b.push('<span class="badge void">🕳 블랙홀 갇힘</span>');
+    if (r.bh === 'trapped') b.push('<span class="badge void">🕳 블랙홀</span>');
     else if (r.bh === 'escaped') b.push('<span class="badge good">블랙홀 탈출</span>');
     else if (r.bh === 'failed') b.push('<span class="badge bad">강제 탈출</span>');
     if (r.entries.some(function (e) { return e.type === 'pvp'; })) b.push('<span class="badge bad">💥 PVP 피격</span>');
     if (r.entries.some(function (e) { return e.type.indexOf('penalty') === 0; })) b.push('<span class="badge bad">⚠ 패널티</span>');
-    if (r.ly >= cfg.goal) b.push('<span class="badge goal">🏁 종강 행성</span>');
+    if (r.ly >= cfg.goal) b.push('<span class="badge goal">🏁 도착</span>');
     return b.join('');
   }
 
   function renderBoard(s) {
-    if (!s.rows.length) {
-      $('board').innerHTML = '<li class="empty">팀 매칭 발표(' + R.fmtDate(R.parseISO(cfg.schedule.matching), true) + ') 후 순위가 공개됩니다.' +
-        (window.RACE_DEMO ? '' : '<br><a href="?demo">데모 레이스 미리보기 →</a>') + '</li>';
-      $('boardMeta').textContent = '';
-      return;
-    }
-    $('boardMeta').textContent = day ? 'DAY ' + R.pad2(day) + ' 활동까지 반영' : '발사 대기';
     $('board').innerHTML = s.rows.map(function (r) {
       var t = r.team, pct = Math.max(0, Math.min(100, r.ly / cfg.goal * 100));
-      var rd = r.rankDelta > 0 ? '<span class="up">▲' + r.rankDelta + '</span>' : (r.rankDelta < 0 ? '<span class="down">▼' + (-r.rankDelta) + '</span>' : '');
-      var delta = day ? (r.deltaLy >= 0 ? '<span class="up">+' + R.fmtLy(r.deltaLy) + '</span>' : '<span class="down">' + R.fmtLy(r.deltaLy) + '</span>') : '';
+      var rd = r.rankDelta > 0 ? '<i class="up">▲' + r.rankDelta + '</i>' : (r.rankDelta < 0 ? '<i class="down">▼' + (-r.rankDelta) + '</i>' : '');
+      var delta = !day ? '' : (r.deltaLy >= 0 ? '<span class="up">당일 +' + R.fmtLy(r.deltaLy) + '</span>' : '<span class="down">당일 ' + R.fmtLy(r.deltaLy) + '</span>');
       return '<li><button class="row" data-id="' + esc(t.id) + '" style="--c:' + color(t) + '">' +
-        '<span class="rank r' + r.rank + '">' + r.rank + '</span>' +
-        '<span class="row-main"><span class="row-name"><i class="dot"></i>' + esc(R.teamFull(t)) + ' ' + rd + ' ' + badges(r) + '</span>' +
-        '<span class="row-slogan">' + esc(t.slogan || '슬로건 제작 중…') + '</span>' +
+        '<span class="rank r' + r.rank + '"><b>' + r.rank + '</b>' + rd + '</span>' +
+        '<span class="row-main"><span class="row-name"><i class="dot"></i><strong>' + esc(R.teamFull(t)) + '</strong>' + badges(r) + '</span>' +
+        '<span class="row-where">' + esc(whereText(r, s)) + '</span>' +
         '<span class="bar"><i style="--w:' + pct + '%"></i></span></span>' +
-        '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' +
-        '<span>' + r.points.toLocaleString('ko-KR') + '점 ' + delta + '</span></span>' +
+        '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + '</span>' +
         '</button></li>';
     }).join('');
   }
 
   var ICON = { zone: '🪐', goal: '🏁', bonus: '✨', minus: '💥', blackhole: '🕳️', note: '📡' };
   function renderLog(s) {
-    $('logMeta').textContent = day ? R.fmtDate(R.dayDate(cfg, day), true) + ' 기록' : '';
-    var items = s.events;
     var html;
-    if (!model.teams.length) html = '<li class="empty" style="display:block">탐사선 발사 전입니다.</li>';
-    else if (day === 0) html = '<li class="note"><span class="ic">🚀</span><span>모든 탐사선이 지구에서 발사 대기 중. 목적지는 ' + cfg.goal + '광년 너머 종강 행성.</span></li>';
-    else if (!items.length) html = '<li class="note"><span class="ic">📡</span><span>고요한 우주… 특이사항 없음</span></li>';
-    else html = items.map(function (e) {
+    if (day === 0) html = '<li class="quiet"><span class="ic">🚀</span><span>모든 탐사선이 지구에서 발사 대기 중. 목적지는 ' + cfg.goal + '광년 너머 종강 행성.</span></li>';
+    else if (!s.events.length) html = '<li class="quiet"><span class="ic">📡</span><span>고요한 우주… 특이사항 없음</span></li>';
+    else html = s.events.map(function (e) {
       return '<li class="' + e.kind + '"><span class="ic">' + (ICON[e.kind] || '•') + '</span><span>' + esc(e.text) + '</span></li>';
     }).join('');
     $('log').innerHTML = html;
-    var btn = document.querySelector('.copy-log');
-    if (!btn && model.teams.length) {
-      btn = document.createElement('button');
-      btn.className = 'btn small copy-log';
-      btn.textContent = '📋 항해 일지 복사 (카톡 공유용)';
-      btn.addEventListener('click', function () { copy(R.dailyLogText(model, day), '항해 일지를 복사했어요'); });
-      $('log').parentNode.appendChild(btn);
-    }
-    if (btn) btn.hidden = day === 0;
+    $('copyLog').hidden = day === 0;
   }
 
-  function render(scroll) {
+  function render() {
     var s = model.snapshots[day];
-    $('dayLabel').textContent = day === 0 ? 'LAUNCH' : 'DAY ' + R.pad2(day);
-    $('dayDate').textContent = day === 0 ? '발사 준비 · ' + R.fmtDate(R.dayDate(cfg, 1), true) + ' 개막' : R.fmtDate(R.dayDate(cfg, day), true) + ' 활동 기준';
+    $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + ' 개막 · 매일 정오에 탐사선 위치가 갱신됩니다.'
+      : day === 0 ? '<b>출발 전</b> · ' + R.fmtDate(R.dayDate(cfg, 1), true) + ' 개막'
+      : '<b>DAY ' + R.pad2(day) + '</b> · ' + R.fmtDate(R.dayDate(cfg, day), true) + ' 활동까지 반영';
     $('prevDay').disabled = day <= 0;
     $('nextDay').disabled = day >= model.maxDay;
-    Array.prototype.forEach.call(document.querySelectorAll('.tick'), function (b) { b.setAttribute('aria-selected', +b.dataset.day === day); });
-    updateMap(s, scroll);
-    renderStats(s); renderBoard(s); renderLog(s);
+    each(document.querySelectorAll('.tick'), function (b) { b.setAttribute('aria-selected', +b.dataset.day === day); });
+    updateMap(introPending ? model.snapshots[0] : s);
+    renderZones(s);
+    renderStats(s);
+    if (hasTeams) { renderBoard(s); renderLog(s); }
   }
 
-  function go(d, scroll) {
+  function go(d) {
     d = clampDay(d);
     if (d === day) return;
-    day = d;
+    day = d; introPending = false;
     var u = new URL(location.href);
     if (day === model.maxDay) u.searchParams.delete('day'); else u.searchParams.set('day', day);
     history.replaceState(null, '', u);
-    render(scroll || 'smooth');
+    render();
     centerTick(true);
   }
   function centerTick(smooth) {
@@ -276,8 +296,9 @@
   $('nextDay').addEventListener('click', function () { go(day + 1); });
   $('dayTicks').addEventListener('click', function (e) { var b = e.target.closest('.tick'); if (b && !b.disabled) go(+b.dataset.day); });
   $('board').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openTeam(b.dataset.id); });
+  $('copyLog').addEventListener('click', function () { copy(R.dailyLogText(model, day), '항해 일지를 복사했어요'); });
   document.addEventListener('keydown', function (e) {
-    if (e.target.closest('input,textarea,select') || $('teamDialog').open) return;
+    if (e.target.closest('input,textarea,select,[data-tabs],#tplTabs') || $('teamDialog').open) return;
     if (e.key === 'ArrowLeft') go(day - 1); else if (e.key === 'ArrowRight') go(day + 1);
   });
 
@@ -288,10 +309,10 @@
     var bhHtml = '';
     if (r.bh === 'trapped') {
       var pct = Math.min(100, r.bhProgress / r.bhNeed * 100);
-      bhHtml = '<div class="bh-meter"><b>🚨 BLACK HOLE — 긴급 탈출 미션</b><br>' +
-        '탈출 에너지 <b>' + R.fmtLy(r.bhProgress) + ' / ' + R.fmtLy(r.bhNeed) + '광년</b> · 개인·팀 공동 공부만 인정' +
-        '<div class="bar" style="margin-top:8px;--c:#a77bff"><i style="--w:' + pct + '%"></i></div>' +
-        (r.pendingLy > 0 ? '<p class="note" style="margin-top:8px">탈출 후 반영 대기 중: +' + R.fmtLy(r.pendingLy) + '광년</p>' : '') + '</div>';
+      bhHtml = '<div class="bh-meter"><b>🚨 블랙홀 긴급 탈출 미션</b><br>' +
+        '탈출 에너지 <b>' + R.fmtLy(Math.min(r.bhProgress, r.bhNeed)) + ' / ' + R.fmtLy(r.bhNeed) + '광년</b>' + (pct >= 100 ? ' · 충전 완료!' : ' · 개인·팀 공동 공부만 인정') +
+        '<span class="bar"><i style="--w:' + pct + '%"></i></span>' +
+        (r.pendingLy > 0 ? '<p class="note" style="margin-top:8px">탈출하면 +' + R.fmtLy(r.pendingLy) + '광년이 한꺼번에 반영됩니다.</p>' : '') + '</div>';
     }
     var agg = {}, entries = [];
     r.entries.forEach(function (e) {
@@ -306,143 +327,175 @@
       '<div class="td-head" style="--c:' + c + '"><div class="td-ship"><svg viewBox="0 0 32 32"><use href="#i-rocket"/></svg></div>' +
       '<div><h3 id="tdTitle">' + esc(R.teamFull(t)) + '</h3><p>' + esc(t.slogan || '') + '</p></div>' +
       '<button class="icon-btn td-close" aria-label="닫기">×</button></div>' +
-      '<div class="td-stats"><div><span>현재 순위</span><b>' + r.rank + '위</b></div>' +
-      '<div><span>이동 거리</span><b>' + R.fmtLy(r.ly) + '</b></div>' +
-      '<div><span>누적 포인트</span><b>' + r.points.toLocaleString('ko-KR') + '</b></div></div>' +
-      '<p class="muted" style="margin:0">현재 위치: ' + esc(r.zone.ko) + ' 부근 · 종강 행성까지 ' + R.fmtLy(r.remaining) + '광년</p>' +
+      '<div class="td-stats"><div><span>순위</span><b>' + r.rank + '<small>위</small></b></div>' +
+      '<div><span>이동 거리</span><b>' + R.fmtLy(r.ly) + '<small>광년</small></b></div>' +
+      '<div><span>누적 포인트</span><b>' + r.points.toLocaleString('ko-KR') + '<small>점</small></b></div></div>' +
+      (r.bh === 'trapped' ? '' : '<p class="td-where">📍 ' + esc(zoneName(r.zone, s)) + ' 통과 · ' + esc(whereText(r, s)) + '</p>') +
       bhHtml +
-      '<p class="td-sec">일자별 이동 거리</p>' + spark(hist, c) +
-      '<p class="td-sec">누적 활동 (DAY ' + R.pad2(day) + '까지)</p>' +
+      '<p class="td-sec">날짜별 이동 거리</p>' + spark(hist, c) +
+      (day ? '<p class="td-sec">DAY ' + R.pad2(day) + '에 얻은 점수</p>' +
+        (entries.length ? '<ul class="td-entries">' + entries.map(function (e) {
+          var ty = R.TYPES[e.type], p = e.pts;
+          return '<li><span>' + esc(ty.label) + (ty.unit ? ' · ' + R.fmtLy(e.qty) + ty.unit : (e.n > 1 ? ' ×' + e.n : '')) + (e.target ? ' · ' + esc(e.target) : '') + '</span><b class="' + (p < 0 ? 'down' : 'up') + '">' + R.fmtPts(p) + '점</b></li>';
+        }).join('') + '</ul>' : '<p class="muted">이 날의 인증 기록이 없습니다.</p>') : '') +
+      '<p class="td-sec">지금까지의 활동</p>' +
       '<dl class="td-cats">' +
       '<div><dt>개인 공부</dt><dd>' + R.fmtLy(cat.soloH) + '시간</dd></div>' +
       '<div><dt>팀 공동 공부</dt><dd>' + R.fmtLy(cat.teamH) + '시간</dd></div>' +
       '<div><dt>필기본 제출</dt><dd>' + cat.notes + '건</dd></div>' +
       '<div><dt>보너스·이벤트</dt><dd>' + R.fmtPts(cat.bonus) + '점</dd></div>' +
-      '<div><dt>PVP 피해</dt><dd>' + R.fmtPts(cat.pvp) + '점</dd></div>' +
-      '<div><dt>패널티</dt><dd>' + R.fmtPts(cat.penalty) + '점</dd></div></dl>' +
-      (day ? '<p class="td-sec">DAY ' + R.pad2(day) + ' 획득 내역</p>' +
-        (entries.length ? '<ul class="td-entries">' + entries.map(function (e) {
-          var ty = R.TYPES[e.type], p = e.pts;
-          return '<li><span>' + esc(ty.label) + (ty.unit ? ' · ' + R.fmtLy(e.qty) + ty.unit : (e.n > 1 ? ' ×' + e.n : '')) + (e.target ? ' · ' + esc(e.target) : '') + '</span><b class="' + (p < 0 ? 'down' : 'up') + '">' + R.fmtPts(p) + '</b></li>';
-        }).join('') + '</ul>' : '<p class="muted">이 날의 인증 기록이 없습니다.</p>') : '');
+      (cat.pvp ? '<div><dt>PVP 피해</dt><dd class="down">' + R.fmtPts(cat.pvp) + '점</dd></div>' : '') +
+      (cat.penalty ? '<div><dt>패널티</dt><dd class="down">' + R.fmtPts(cat.penalty) + '점</dd></div>' : '') +
+      '</dl>';
     var dlg = $('teamDialog');
     dlg.querySelector('.td-close').addEventListener('click', function () { dlg.close(); });
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    dlg.scrollTop = 0;
   }
   $('teamDialog').addEventListener('click', function (e) { if (e.target === this) this.close(); });
 
   function spark(vals, c) {
     if (vals.length < 2) return '<p class="muted">아직 기록이 없습니다.</p>';
-    var w = 500, h = 90, p = 14, max = Math.max(cfg.goal * .25, Math.max.apply(null, vals)) || 1;
+    var w = 500, h = 96, p = 16, max = Math.max(cfg.goal * .25, Math.max.apply(null, vals)) || 1;
     var min = Math.min(0, Math.min.apply(null, vals));
-    var pts = vals.map(function (v, i) { return [p + i / (vals.length - 1) * (w - p * 2), h - 18 - (v - min) / (max - min) * (h - 30)]; });
+    var pts = vals.map(function (v, i) { return [p + i / (vals.length - 1) * (w - p * 2), h - 22 - (v - min) / (max - min) * (h - 34)]; });
     var line = pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
-    var area = 'M' + pts[0][0] + ',' + (h - 18) + ' L' + line.replace(/ /g, ' L') + ' L' + pts[pts.length - 1][0] + ',' + (h - 18) + 'Z';
-    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+    var area = 'M' + pts[0][0] + ',' + (h - 22) + ' L' + line.replace(/ /g, ' L') + ' L' + pts[pts.length - 1][0] + ',' + (h - 22) + 'Z';
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '">' +
       '<path d="' + area + '" fill="' + c + '" opacity=".12"/>' +
-      '<polyline points="' + line + '" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
-      pts.map(function (q, i) { return '<text x="' + q[0] + '" y="' + (h - 4) + '" text-anchor="middle">' + (i === 0 ? '발사' : i) + '</text>'; }).join('') +
+      '<polyline points="' + line + '" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="4" fill="' + c + '"/>' +
+      pts.map(function (q, i) { return '<text x="' + q[0] + '" y="' + (h - 5) + '" text-anchor="middle">' + (i === 0 ? '출발' : i) + '</text>'; }).join('') +
       '</svg>';
   }
 
-  /* ============================== clock (KST) ============================== */
+  /* ============================== mission clock (KST) ============================== */
   var KST = 9 * 3600e3;
   function kstMs(iso, h, m, s) { var p = iso.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2], h || 0, m || 0, s || 0) - KST; }
   function isoAdd(iso, n) { var d = R.parseISO(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function hms(ms) {
-    ms = Math.max(0, ms); var s = Math.floor(ms / 1000), d = Math.floor(s / 86400);
-    var str = [Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60].map(function (v) { return (v < 10 ? '0' : '') + v; }).join(':');
-    return d ? d + '일 ' + str : str;
+  function md(iso) { return R.fmtDate(R.parseISO(iso)); }
+  function units(ms) {
+    var s = Math.floor(Math.max(0, ms) / 1000), d = Math.floor(s / 86400);
+    var parts = [[R.pad2(Math.floor(s % 86400 / 3600)), '시간'], [R.pad2(Math.floor(s % 3600 / 60)), '분'], [R.pad2(s % 60), '초']];
+    if (d) parts.unshift([d, '일']);
+    return parts.map(function (p) { return '<span class="tu"><b>' + p[0] + '</b><i>' + p[1] + '</i></span>'; }).join('');
   }
-  var sch = cfg.schedule, endIso = isoAdd(cfg.startDate, cfg.days - 1);
+  function hm(ms) { var m = Math.ceil(Math.max(0, ms) / 60000); return (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분'; }
+  var endIso = isoAdd(cfg.startDate, cfg.days - 1);
+
   function tickClock() {
-    var now = Date.now(), title, target, sub = '', label = 'MISSION CLOCK';
-    if (now < kstMs(sch.recruitStart)) { title = '참가자 모집 시작까지'; target = kstMs(sch.recruitStart); }
-    else if (now < kstMs(sch.matching)) { label = 'RECRUITING'; title = '참가 신청 마감까지'; target = kstMs(sch.recruitEnd, 23, 59, 59); sub = '모집 ' + R.fmtDate(R.parseISO(sch.recruitStart)) + '–' + R.fmtDate(R.parseISO(sch.recruitEnd)) + ' · 학생회 인스타 DM으로 개인 신청'; }
-    else if (now < kstMs(cfg.startDate)) { label = 'COUNTDOWN'; title = '탐사선 발사까지'; target = kstMs(cfg.startDate); sub = '팀 매칭 발표 · 오픈채팅방 규칙 안내'; }
+    var now = Date.now(), phase, label, title, target = 0, sub = '';
+    if (now < kstMs(sch.recruitStart)) { phase = 'before'; label = '모집 예정'; title = '참가자 모집 시작까지'; target = kstMs(sch.recruitStart); }
+    else if (now < kstMs(sch.matching)) { phase = 'recruit'; label = '탑승자 모집 중'; title = '참가 신청 마감까지'; target = kstMs(sch.recruitEnd, 23, 59, 59); }
+    else if (now < kstMs(cfg.startDate)) { phase = 'matching'; label = '발사 준비'; title = '탐사선 발사까지'; target = kstMs(cfg.startDate); sub = md(sch.matching) + ' 팀 매칭 발표 · 오픈채팅방에서 규칙을 안내합니다.'; }
     else if (now < kstMs(endIso, 23, 59, 59)) {
       var dn = Math.floor((now + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
-      var todayIso = isoAdd(cfg.startDate, dn - 1);
-      label = 'DAY ' + R.pad2(dn) + ' IN FLIGHT'; title = '오늘 인증 마감까지'; target = kstMs(todayIso, 23, 59, 59);
-      var noon = kstMs(todayIso, 12);
-      sub = (now < noon && dn > 1) ? '오늘 12:00 탐사 현황 공개 (' + hms(noon - now).slice(0, 5) + ' 남음)' : (dn < cfg.days ? '다음 탐사 현황 공개: 내일 12:00' : '오늘이 마지막 탐사일입니다!');
+      var todayIso = isoAdd(cfg.startDate, dn - 1), noon = kstMs(todayIso, 12);
+      phase = 'race'; label = 'DAY ' + R.pad2(dn) + ' 항해 중'; title = '오늘 인증 마감까지'; target = kstMs(todayIso, 23, 59, 59);
+      sub = (now < noon && dn > 1) ? '오늘 12:00에 탐사 현황이 갱신됩니다. (' + hm(noon - now) + ' 남음)'
+        : (dn < cfg.days ? '다음 탐사 현황 공개: 내일 12:00' : '오늘이 마지막 탐사일입니다!');
     }
-    else if (now < kstMs(sch.results)) { label = 'FINAL REVIEW'; title = '최종 결과 발표까지'; target = kstMs(sch.results); sub = '최종 점수 검수 및 필기본 심사 중'; }
-    else { label = 'MISSION COMPLETE'; title = '탐사 종료'; target = now; sub = '모든 선원 여러분, 수고하셨습니다. 종강을 축하합니다!'; }
-    $('clockLabel').textContent = label; $('clockTitle').textContent = title;
-    $('clockTime').textContent = target > now ? hms(target - now) : 'GOOD LUCK';
+    else if (now < kstMs(sch.results)) { phase = 'review'; label = '최종 검수 중'; title = '최종 결과 발표까지'; target = kstMs(sch.results); sub = '점수 검수와 필기본 심사를 진행하고 있습니다.'; }
+    else { phase = 'done'; label = '탐사 종료'; title = '모든 선원 여러분, 수고하셨습니다.'; sub = '종강을 축하합니다!'; }
+    $('clockLabel').textContent = label;
+    $('clockTitle').textContent = title;
+    $('clockTime').innerHTML = target > now ? units(target - now) : '<span class="done">GOOD LUCK, OUTLIERS.</span>';
     $('clockSub').textContent = sub;
-    return { recruiting: now >= kstMs(sch.recruitStart) && now < kstMs(sch.matching) };
+    if (document.body.dataset.phase !== phase) document.body.dataset.phase = phase;
+    return phase;
   }
-  var clockState = tickClock();
+  var phase = tickClock();
   var clockTimer = setInterval(tickClock, 1000);
   document.addEventListener('visibilitychange', function () {
     clearInterval(clockTimer);
     if (!document.hidden) { tickClock(); clockTimer = setInterval(tickClock, 1000); }
   });
 
-  /* ============================== static content ============================== */
+  /* ============================== hero: 신청 안내 · 버튼 ============================== */
   var APPLY_TPL = '[SPACE RACE 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n지원 구분: 멘토(2학년) / 멘티(1학년)\n학습 희망 전공 과목:\n자신 있는 전공 과목 (멘토):\n공동 학습 가능 시간:\n카카오톡 오픈채팅 참여 가능 여부:';
-  (function cta() {
-    var h = '', ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, '').trim();
-    if (clockState.recruiting) {
-      h += ig ? '<a class="btn primary" href="https://ig.me/m/' + encodeURIComponent(ig) + '" target="_blank" rel="noopener">📩 인스타 DM으로 탑승 신청</a>'
-              : '<a class="btn primary" href="#apply">📩 탑승 신청 방법</a>';
+  (function hero() {
+    var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
+    var chat = cfg.links.openChat, h = '';
+    var racing = phase === 'race' || phase === 'review' || phase === 'done';
+    if (phase === 'recruit') h += '<a class="btn primary" href="#apply" id="ctaApply">📩 탑승 신청하기</a>';
+    if (chat && (phase === 'matching' || phase === 'race')) h += '<a class="btn primary" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 오픈채팅방 ' + (phase === 'race' ? '인증하러 가기' : '입장') + '</a>';
+    if (!racing) {   // 레이스가 시작되면 현황이 바로 아래에 있으므로 이동 버튼은 생략
+      h += '<a class="btn' + (h ? '' : ' primary') + '" href="#rules">규칙 보기</a>';
+      h += '<a class="btn" href="#race">탐사 지도</a>';
     }
-    h += '<a class="btn' + (h ? '' : ' primary') + '" href="#race">탐사 현황 보기</a>';
-    h += '<a class="btn" href="#rules">규칙 확인</a>';
     $('heroCta').innerHTML = h;
-    if (clockState.recruiting) {
-      var box = document.createElement('div');
-      box.className = 'apply-box'; box.id = 'apply';
-      box.innerHTML = '<p class="apply-title">🚀 탑승 신청 · ' + R.fmtDate(R.parseISO(sch.recruitStart)) + '–' + R.fmtDate(R.parseISO(sch.recruitEnd)) + '</p>' +
-        '<p>학생회 인스타그램' + (ig ? ' <a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : '') +
-        ' <b>DM</b>으로 아래 양식을 보내주세요. 개인 단위로 신청하면 학생회가 멘토 1명 · 멘티 2명으로 팀을 매칭합니다.</p>' +
-        '<pre>' + esc(APPLY_TPL) + '</pre><button class="btn small" type="button" id="copyApply">신청 양식 복사</button>';
-      $('heroCta').parentNode.appendChild(box);
+
+    if (phase === 'recruit') {
+      $('statusExtra').innerHTML = '<div class="apply">' +
+        '<p class="apply-how"><b>신청은 두 번만 누르면 끝.</b> 양식을 복사해서 학생회 인스타 DM으로 보내주세요.</p>' +
+        '<div class="apply-btns">' +
+        '<button class="btn" type="button" id="copyApply"><span class="step">1</span>양식 복사</button>' +
+        (ig ? '<a class="btn primary" href="https://ig.me/m/' + encodeURIComponent(ig) + '" target="_blank" rel="noopener"><span class="step">2</span>DM 보내기</a>'
+            : '<span class="btn primary" aria-disabled="true"><span class="step">2</span>인스타 DM 전송</span>') +
+        '</div>' +
+        '<details class="apply-tpl"><summary>신청 양식 미리보기</summary><pre class="tpl-pre">' + esc(APPLY_TPL) + '</pre></details>' +
+        '<p class="status-sub">모집 ' + md(sch.recruitStart) + '–' + md(sch.recruitEnd) + ' · 개인 단위로 신청하면 학생회가 멘토 1명 + 멘티 2명으로 팀을 짜서 ' + md(sch.matching) + '에 발표합니다.' +
+        (ig ? ' <a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : '') + '</p></div>';
       $('copyApply').addEventListener('click', function () { copy(APPLY_TPL, '신청 양식을 복사했어요. 인스타 DM에 붙여넣으세요!'); });
+      $('ctaApply').addEventListener('click', function () {
+        var card = $('apply'); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      });
     }
-    if (cfg.links.openChat) $('openChat').innerHTML = '<a class="btn primary" href="' + esc(cfg.links.openChat) + '" target="_blank" rel="noopener">💬 공식 오픈채팅방 입장</a>';
+    if (chat) $('openChat').innerHTML = '<a class="btn primary" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 공식 오픈채팅방 입장</a>';
   })();
 
-  (function zones() {
-    var revealed = model.snapshots.length && model.snapshots[model.maxDay].revealed;
-    $('zoneList').innerHTML = model.zones.map(function (z) {
-      var hide = z.secret && !revealed;
-      return '<li class="' + (hide ? 'secret' : '') + '"><b>' + z.d + '광년</b><span>' + (hide ? '??? 미확인 신호' : esc(z.ko)) +
-        '<small>' + (hide ? 'UNKNOWN' : esc(z.en)) + '</small></span></li>';
-    }).join('');
-  })();
+  /* ============================== static content ============================== */
+  // 탭 (규칙)
+  each(document.querySelectorAll('[data-tabs]'), function (bar) {
+    var panels = document.querySelectorAll('[data-panels="' + bar.dataset.tabs + '"] > [data-panel]');
+    function select(name, focus) {
+      each(bar.children, function (b) { var on = b.dataset.tab === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+      each(panels, function (p) { p.hidden = p.dataset.panel !== name; });
+    }
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) select(b.dataset.tab); });
+    bar.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var list = Array.prototype.slice.call(bar.children), i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      select(list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].dataset.tab, true);
+    });
+    select(bar.querySelector('[aria-selected="true"]').dataset.tab);
+  });
 
+  // 인증 양식
   (function templates() {
     var T = [
-      ['개인 공부 인증', '[개인 공부 인증]\n\n팀명:\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
-      ['팀 공동 공부 인증', '[팀 공동 공부 인증]\n\n팀명:\n참여 팀원:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
-      ['전공 필기본 인증', '[전공 필기본 인증]\n\n팀명:\n작성자:\n과목:\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
-      ['팀 보너스 미션 인증', '[팀 보너스 미션 인증]\n\n팀명:\n미션명:\n참여 팀원:\n획득 포인트:\n\n관련 인증 사진 첨부']
+      ['개인 공부', '[개인 공부 인증]\n\n팀명:\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
+      ['공동 공부', '[팀 공동 공부 인증]\n\n팀명:\n참여 팀원:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
+      ['필기본', '[전공 필기본 인증]\n\n팀명:\n작성자:\n과목:\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
+      ['팀 보너스', '[팀 보너스 미션 인증]\n\n팀명:\n미션명:\n참여 팀원:\n획득 포인트:\n\n관련 인증 사진 첨부']
     ];
-    $('templates').innerHTML = T.map(function (t, i) {
-      return '<div class="tpl"><h4>' + t[0] + '</h4><pre>' + esc(t[1]) + '</pre><button class="btn small" data-tpl="' + i + '">양식 복사</button></div>';
-    }).join('');
-    $('templates').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-tpl]'); if (b) copy(T[+b.dataset.tpl][1], '인증 양식을 복사했어요. 오픈채팅방에 붙여넣으세요!');
-    });
+    var cur = 0, bar = $('tplTabs');
+    bar.innerHTML = T.map(function (t, i) { return '<button role="tab" data-i="' + i + '">' + t[0] + '</button>'; }).join('');
+    function select(i) {
+      cur = i;
+      each(bar.children, function (b, j) { b.setAttribute('aria-selected', j === i); });
+      $('tplText').textContent = T[i][1];
+    }
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
+    $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][0] + ' 인증 양식을 복사했어요. 오픈채팅방에 붙여넣으세요!'); });
+    select(0);
   })();
 
   (function timeline() {
     var items = [
-      [sch.recruitStart, sch.recruitEnd, '참가자 모집 및 홍보'],
-      [sch.matching, sch.matching, '멘토·멘티 팀 매칭 발표 · 오픈채팅방 개설'],
-      [cfg.startDate, cfg.startDate, '우주 탐사 레이스 개막'],
-      [cfg.startDate, endIso, '학습 인증 및 팀 미션 · 매일 정오 탐사 현황 공개'],
-      [endIso, endIso, '23:59 최종 활동 인증 마감'],
-      [sch.finalReview, isoAdd(sch.finalReview, 1), '최종 점수 검수 및 필기본 심사'],
-      [sch.results, sch.results, '최종 순위 발표 및 상금 지급']
+      [sch.recruitStart, sch.recruitEnd, '참가자 모집'],
+      [sch.matching, sch.matching, '팀 매칭 발표 · 오픈채팅방 개설'],
+      [cfg.startDate, endIso, '우주 탐사 레이스 · 매일 정오 현황 공개'],
+      [endIso, endIso, '23:59 최종 인증 마감'],
+      [sch.finalReview, isoAdd(sch.finalReview, 1), '점수 검수 · 필기본 심사'],
+      [sch.results, sch.results, '최종 순위 발표 · 상금 지급']
     ];
     var today = new Date(Date.now() + KST).toISOString().slice(0, 10);
     $('timeline').innerHTML = items.map(function (it) {
       var st = today > it[1] ? 'done' : (today >= it[0] ? 'now' : '');
-      var d = R.fmtDate(R.parseISO(it[0])) + (it[1] !== it[0] ? ' – ' + R.fmtDate(R.parseISO(it[1])) : '');
+      var d = R.fmtDate(R.parseISO(it[0]), true) + (it[1] !== it[0] ? ' – ' + R.fmtDate(R.parseISO(it[1]), true) : '');
       return '<li class="' + st + '"><b>' + d + '</b>' + it[2] + '</li>';
     }).join('');
   })();
@@ -455,7 +508,7 @@
   /* nav highlight */
   if ('IntersectionObserver' in window) {
     var links = {};
-    Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) { links[a.getAttribute('href').slice(1)] = a; });
+    each(document.querySelectorAll('.nav a'), function (a) { links[a.getAttribute('href').slice(1)] = a; });
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (e.isIntersecting && links[e.target.id]) {
@@ -471,7 +524,7 @@
   var toastTimer;
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2400);
   }
   function copy(text, msg) {
     function fallback() {
@@ -484,12 +537,29 @@
     else fallback();
   }
 
-  /* boot */
-  buildMap();
+  /* ============================== boot ============================== */
+  $('dayBar').hidden = model.maxDay === 0;
+  $('raceGrid').hidden = !hasTeams;
+  if (!hasTeams) {
+    var ne = $('raceEmpty');
+    ne.hidden = false;
+    ne.innerHTML = '<span>탐사선은 <b>' + R.fmtDate(R.parseISO(sch.matching), true) + ' 팀 매칭 발표</b> 후 발사대에 배치됩니다.</span>' +
+      (window.RACE_DEMO ? '' : '<a class="btn small" href="?demo">데모 레이스 미리보기</a>');
+  }
   renderTicks();
-  // 첫 진입 시 발사 위치에서 현재 위치로 날아가는 연출
-  var target = day; day = 0;
-  render(false);
-  day = target;
-  requestAnimationFrame(function () { requestAnimationFrame(function () { render('auto'); centerTick(false); }); });
+  builtW = mapBox.clientWidth;
+  introPending = hasTeams && day > 0 && 'IntersectionObserver' in window;
+  buildMap(model.snapshots[introPending ? 0 : day]);
+  render();
+  centerTick(false);
+  if (introPending) {
+    var intro = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      intro.disconnect();
+      if (!introPending) return;
+      introPending = false;
+      updateMap(model.snapshots[day]);
+    }, { threshold: .4 });
+    intro.observe(mapBox);
+  }
 })();

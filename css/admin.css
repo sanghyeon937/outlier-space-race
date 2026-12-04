@@ -1,5 +1,5 @@
 /* 관제 센터 (운영 도구) */
-body.admin { font-size: 14px; background-attachment: scroll; }
+body.admin { font-size: 14px; }
 .a-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .a-banner { max-width: 1280px; margin: 12px auto 0; padding: 10px 14px; border-radius: 12px; background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .35); color: #ffd9a0; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .a-banner, .a-tabs, .a-main { width: calc(100% - 2 * var(--gutter)); }
@@ -24,7 +24,7 @@ textarea { resize: vertical; line-height: 1.6; }
 .f-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .f-row.tight { display: flex; gap: 6px; }
 .f-row.tight select { width: auto; padding: 6px 8px; font-size: 13px; }
-.f-preview { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--accent); min-height: 30px; }
+.f-preview { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); min-height: 30px; }
 .f-preview small { font-family: var(--font); font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
 .f-warn { padding: 10px 12px; border-radius: 10px; background: rgba(255, 93, 115, .1); border: 1px solid rgba(255, 93, 115, .35); color: #ffb3be; font-size: 13px; }
 .f-warn ul { margin: 0; padding-left: 16px; }

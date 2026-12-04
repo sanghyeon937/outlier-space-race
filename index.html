@@ -20,9 +20,14 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 웹폰트는 화면 표시를 막지 않도록 비동기로 불러온다 (느린 통신 환경에서도 바로 보이게) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" media="print" onload="this.media='all'">
+<noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/style.css">
+</noscript>
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -33,10 +38,10 @@
     <span>OUTLIER</span><b>SPACE RACE</b>
   </a>
   <nav class="nav" aria-label="주요 메뉴">
-    <a href="#race">탐사 현황</a>
+    <a href="#race"><span class="w">탐사 </span>현황</a>
     <a href="#rules">규칙</a>
     <a href="#verify">인증</a>
-    <a href="#awards">시상·일정</a>
+    <a href="#awards">시상<span class="w">·일정</span></a>
   </nav>
 </header>
 
@@ -44,63 +49,64 @@
   <!-- HERO -->
   <section class="hero">
     <div class="hero-copy">
-      <p class="kicker">서일대학교 제36대 스마트경영학과 학생회 OUTLIER</p>
+      <p class="kicker">서일대학교 스마트경영학과 학생회 OUTLIER</p>
       <h1><span class="h1-sub">2026 학점 멸망전</span><span class="h1-main">SPACE RACE</span></h1>
       <p class="tagline">600광년 너머, 종강을 향하여.</p>
-      <p class="lede">공부할수록 전진하고, 함께할수록 더 멀리 나아갑니다.<br>멘토 1명 · 멘티 2명이 한 탐사선에 탑승해 <strong>종강 행성</strong>으로 향합니다.</p>
+      <p class="lede">멘토 1명과 멘티 2명이 한 탐사선에 탑니다. 공부한 만큼 전진하고, 함께할수록 더 멀리 갑니다.</p>
       <div class="hero-cta" id="heroCta"></div>
     </div>
-    <aside class="mission-clock" id="clock" aria-live="polite">
-      <p class="clock-label" id="clockLabel">MISSION CLOCK</p>
-      <p class="clock-title" id="clockTitle">—</p>
-      <p class="clock-time" id="clockTime">--:--:--</p>
-      <p class="clock-sub" id="clockSub"></p>
+    <aside class="status" id="apply">
+      <p class="status-label" id="clockLabel">미션 시계</p>
+      <p class="status-title" id="clockTitle">—</p>
+      <div class="countdown" id="clockTime" role="timer"></div>
+      <p class="status-sub" id="clockSub"></p>
+      <div id="statusExtra"></div>
     </aside>
   </section>
 
   <!-- RACE -->
   <section id="race" class="section">
     <div class="sec-head">
-      <div>
-        <p class="eyebrow">MISSION CONTROL</p>
-        <h2>우주 탐사 현황</h2>
-      </div>
-      <div class="daynav" role="group" aria-label="날짜 이동">
-        <button class="icon-btn" id="prevDay" aria-label="이전 날짜">‹</button>
-        <div class="daynav-label">
-          <strong id="dayLabel">DAY 00</strong>
-          <span id="dayDate">발사 준비</span>
-        </div>
-        <button class="icon-btn" id="nextDay" aria-label="다음 날짜">›</button>
-      </div>
+      <p class="eyebrow">MISSION CONTROL</p>
+      <h2>우주 탐사 현황</h2>
+      <p class="sec-sub" id="dayDate"></p>
     </div>
-    <div class="dayticks" id="dayTicks" role="tablist" aria-label="날짜 선택"></div>
+
+    <div class="daybar" id="dayBar" role="group" aria-label="날짜 이동">
+      <button class="icon-btn" id="prevDay" aria-label="이전 날짜">‹</button>
+      <div class="dayticks" id="dayTicks" role="tablist" aria-label="날짜 선택"></div>
+      <button class="icon-btn" id="nextDay" aria-label="다음 날짜">›</button>
+    </div>
 
     <div class="demo-banner" id="demoBanner" hidden>
       DEMO 데이터로 미리보는 중입니다. <a href="./">공식 현황 보기</a>
     </div>
 
-    <div class="map-wrap">
-      <div class="map-scroll" id="mapScroll">
+    <div class="map-card">
+      <div class="map-box" id="mapBox">
         <svg id="map" class="map" role="img" aria-label="팀별 우주 탐사선 위치 지도"></svg>
       </div>
-      <p class="map-hint">← 지도를 좌우로 밀어서 확인하세요 →</p>
+      <details class="zones">
+        <summary><span>탐사 구역 이름 보기</span><small>지구 → 종강 행성</small></summary>
+        <ol class="zone-list" id="zoneList"></ol>
+      </details>
     </div>
 
+    <div class="notice" id="raceEmpty" hidden></div>
     <div class="stats" id="stats"></div>
 
-    <div class="race-grid">
+    <div class="race-grid" id="raceGrid">
       <div class="panel">
         <div class="panel-head">
           <h3>순위표</h3>
-          <span class="muted" id="boardMeta"></span>
+          <span class="muted">팀을 누르면 상세 기록</span>
         </div>
         <ol class="board" id="board"></ol>
       </div>
-      <div class="panel log-panel">
+      <div class="panel">
         <div class="panel-head">
           <h3>항해 일지</h3>
-          <span class="muted" id="logMeta"></span>
+          <button class="btn small" id="copyLog" type="button" hidden>카톡 공유용 복사</button>
         </div>
         <ul class="log" id="log"></ul>
       </div>
@@ -110,161 +116,145 @@
   <!-- RULES -->
   <section id="rules" class="section">
     <div class="sec-head">
-      <div>
-        <p class="eyebrow">FLIGHT MANUAL</p>
-        <h2>탐사 규칙</h2>
+      <p class="eyebrow">FLIGHT MANUAL</p>
+      <h2>탐사 규칙</h2>
+      <p class="sec-sub">공부한 시간이 곧 이동 거리입니다. <b>10점 = 1광년</b></p>
+    </div>
+
+    <div class="quick">
+      <div class="quick-card">
+        <div><p>혼자 공부 <b>1시간</b></p><em>10점 · 1인 하루 8시간까지</em></div>
+        <strong>+1<small>광년</small></strong>
+      </div>
+      <div class="quick-card hot">
+        <div><p>팀 전원이 모여 공부 <b>1시간</b> <span class="chip">5배</span></p><em>50점 · 제한 없음</em></div>
+        <strong>+5<small>광년</small></strong>
+      </div>
+      <div class="quick-card">
+        <div><p>직접 쓴 전공 필기본 <b>1건</b></p><em>20점 · 1인 하루 2건까지</em></div>
+        <strong>+2<small>광년</small></strong>
       </div>
     </div>
 
-    <div class="rule-hero">
-      <div class="rule-big"><b>10점</b><span>=</span><b>1광년</b></div>
-      <p>모든 탐사선은 <b>지구(0광년)</b>에서 출발해 <b>종강 행성(600광년)</b>으로 향합니다. 이동 거리는 <b>매일 정오</b> 갱신되며, 최대 이동 거리 제한은 없습니다. 종강 행성에 먼저 도착해도 탐사는 계속됩니다. 최종 순위는 행사 종료 시 <b>누적 이동 거리</b> 기준입니다.</p>
+    <ul class="basics">
+      <li><b>목적지</b><span>지구(0광년)에서 종강 행성(600광년)까지. 먼저 도착해도 계속 전진할 수 있어요.</span></li>
+      <li><b>갱신</b><span>매일 23:59 인증 마감, 다음 날 12:00에 탐사선 위치 공개</span></li>
+      <li><b>순위</b><span>행사 종료 시점의 누적 이동 거리로 결정</span></li>
+      <li><b>공동 공부</b><span>팀원 전원이 같은 장소에 모였을 때만 인정. 같은 시간의 개인 공부와 중복 불가</span></li>
+    </ul>
+
+    <div class="tabs" role="tablist" aria-label="세부 규칙" data-tabs="rules">
+      <button role="tab" data-tab="bonus" aria-selected="true">팀 보너스</button>
+      <button role="tab" data-tab="planet" aria-selected="false">특별 탐사</button>
+      <button role="tab" data-tab="penalty" aria-selected="false">패널티</button>
+      <button role="tab" data-tab="pvp" aria-selected="false">PVP</button>
     </div>
-
-    <div class="rule-cards">
-      <article class="rule-card">
-        <h3><span class="tag">개인</span> 개인 활동</h3>
-        <table class="rt">
-          <thead><tr><th>활동</th><th>보상</th><th>인정 한도</th></tr></thead>
-          <tbody>
-            <tr><td>개인 공부 1시간</td><td><b>+10점</b><small>+1광년</small></td><td>1인당 하루 8시간</td></tr>
-            <tr><td>직접 작성한 전공 필기본 제출</td><td><b>+20점</b><small>+2광년</small></td><td>1인당 하루 2건</td></tr>
-          </tbody>
-        </table>
-      </article>
-
-      <article class="rule-card">
-        <h3><span class="tag tag-team">팀</span> 팀 활동</h3>
-        <table class="rt">
-          <thead><tr><th>활동</th><th>보상</th><th>인정 한도</th></tr></thead>
-          <tbody>
-            <tr><td>팀원 전원 함께 모여 공부하기 1시간</td><td><b>+50점</b><small>+5광년</small></td><td>제한 없음</td></tr>
-          </tbody>
-        </table>
-        <p class="note">팀원 전원이 <b>동일한 장소</b>에서 함께 공부한 경우에만 인정됩니다. 같은 시간에 개인 공부와 공동 공부 포인트를 중복으로 받을 수 없습니다.</p>
-      </article>
-
-      <article class="rule-card">
-        <h3><span class="tag tag-bonus">보너스</span> 팀 보너스 미션</h3>
-        <table class="rt">
-          <thead><tr><th>미션</th><th>보상</th><th>인정 한도</th></tr></thead>
-          <tbody>
-            <tr><td>팀원 전원 함께 밥 먹기</td><td><b>+100점</b><small>+10광년</small></td><td>기간 중 1회</td></tr>
-            <tr><td>팀명 및 팀 슬로건 제작</td><td><b>+20점</b><small>+2광년</small></td><td>기간 중 1회</td></tr>
-            <tr><td>팀원 전원 하루 2시간 이상 공부</td><td><b>+50점</b><small>+5광년</small></td><td>하루 1회</td></tr>
-            <tr><td>팀원 전원 학습 인증 3일 연속</td><td><b>+100점</b><small>+10광년</small></td><td>기간 중 1회</td></tr>
-            <tr><td>팀원 전원 학습 인증 7일 연속</td><td><b>+300점</b><small>+30광년</small></td><td>기간 중 1회</td></tr>
-          </tbody>
-        </table>
-        <p class="note">3일·7일 연속 보너스는 중복 획득 가능하며, 팀 공동 공부 시간도 일일 보너스·연속 인증 시간에 포함됩니다.</p>
-      </article>
-
-      <article class="rule-card">
-        <h3><span class="tag tag-planet">행성</span> 특별 탐사 미션</h3>
-        <table class="rt">
-          <thead><tr><th>활동</th><th>보상</th></tr></thead>
-          <tbody>
-            <tr><td>지정된 특별 행성 최초 도달</td><td><b>+10광년</b></td></tr>
-            <tr><td>행성별 특별 미션 달성</td><td><b>+5광년</b></td></tr>
-          </tbody>
-        </table>
-        <p class="note">특정 행성에 도달한 팀에게 학습·협동 미션이 주어집니다. 같은 행성 보상은 팀당 1회. <b>일부 구역과 특별 이벤트는 사전 공개되지 않습니다.</b> 우주는 넓고, 예측할 수 없습니다.</p>
-      </article>
-
-      <article class="rule-card danger">
-        <h3><span class="tag tag-danger">경고</span> 패널티</h3>
-        <table class="rt">
-          <thead><tr><th>행위</th><th>패널티</th></tr></thead>
-          <tbody>
-            <tr><td>너무 친해져서 같이 술 마시기</td><td><b class="neg">-999점</b></td></tr>
-            <tr><td>공부하자고 만나서 PC방 가기</td><td><b class="neg">-999점</b></td></tr>
-            <tr><td>타임스탬프 사진 누락</td><td>해당 활동 0점</td></tr>
-            <tr><td>동일한 인증 사진 재사용</td><td>해당 활동 0점</td></tr>
-            <tr><td>공부 시간 고의 조작</td><td><b class="neg">실격</b></td></tr>
-            <tr><td>타인의 필기본 도용</td><td><b class="neg">실격</b></td></tr>
-          </tbody>
-        </table>
-        <p class="quote">친해지라고 했지, 함께 망하라고 하지는 않았습니다.</p>
-      </article>
-
-      <article class="rule-card danger">
-        <h3><span class="tag tag-danger">PVP</span> 탐사선 공격</h3>
-        <table class="rt">
-          <thead><tr><th>공격 조건</th><th>상대 팀 차감</th></tr></thead>
-          <tbody>
-            <tr><td>상대 팀원의 PC방 이용 발견·인증</td><td><b class="neg">-100점</b><small>-10광년</small></td></tr>
-            <tr><td>상대 팀원의 음주 현장 발견·인증</td><td><b class="neg">-100점</b><small>-10광년</small></td></tr>
-          </tbody>
-        </table>
-        <ul class="bullets">
-          <li>당사자가 동의하거나 직접 공개한 인증 자료만 인정</li>
-          <li>무단 촬영·미행·사생활 침해 금지</li>
-          <li>동일 사건 반복 공격·중복 감점 금지, 허위 신고 불인정</li>
-          <li>참가자 간 갈등 및 인신공격 금지 · 최종 인정은 학생회 판단</li>
+    <div class="panel tab-panels" data-panels="rules">
+      <div data-panel="bonus" role="tabpanel">
+        <ul class="rule-list">
+          <li><span class="rl-main">팀원 전원 함께 밥 먹기<small>대회 기간 1회</small></span><span class="pts">+100점<small>10광년</small></span></li>
+          <li><span class="rl-main">팀원 전원 하루 2시간 이상 공부<small>하루 1회</small></span><span class="pts">+50점<small>5광년</small></span></li>
+          <li><span class="rl-main">팀원 전원 3일 연속 학습 인증<small>대회 기간 1회</small></span><span class="pts">+100점<small>10광년</small></span></li>
+          <li><span class="rl-main">팀원 전원 7일 연속 학습 인증<small>대회 기간 1회 · 3일 보너스와 중복 가능</small></span><span class="pts">+300점<small>30광년</small></span></li>
+          <li><span class="rl-main">팀명·팀 슬로건 만들기<small>대회 기간 1회</small></span><span class="pts">+20점<small>2광년</small></span></li>
         </ul>
-      </article>
+        <p class="note">팀 공동 공부 시간도 '하루 2시간'과 연속 인증 시간에 포함됩니다.</p>
+      </div>
+      <div data-panel="planet" role="tabpanel" hidden>
+        <ul class="rule-list">
+          <li><span class="rl-main">지정된 특별 행성에 가장 먼저 도착<small>행성마다 팀당 1회</small></span><span class="pts">+100점<small>10광년</small></span></li>
+          <li><span class="rl-main">행성별 특별 미션 달성<small>행성마다 팀당 1회</small></span><span class="pts">+50점<small>5광년</small></span></li>
+        </ul>
+        <p class="note">특정 행성에 도착한 팀에게 학습·협동 미션이 주어집니다. 일부 구역과 특별 이벤트는 미리 공개하지 않습니다. 우주는 넓고, 예측할 수 없으니까요.</p>
+      </div>
+      <div data-panel="penalty" role="tabpanel" hidden>
+        <ul class="rule-list">
+          <li><span class="rl-main">너무 친해져서 같이 술 마시기</span><span class="pts neg">-999점<small>-99.9광년</small></span></li>
+          <li><span class="rl-main">공부하자고 만나서 PC방 가기</span><span class="pts neg">-999점<small>-99.9광년</small></span></li>
+          <li><span class="rl-main">타임스탬프 사진 누락</span><span class="pts plain">해당 활동 0점</span></li>
+          <li><span class="rl-main">같은 인증 사진 재사용</span><span class="pts plain">해당 활동 0점</span></li>
+          <li><span class="rl-main">공부 시간 고의 조작</span><span class="pts neg">실격</span></li>
+          <li><span class="rl-main">다른 사람의 필기본 도용</span><span class="pts neg">실격</span></li>
+        </ul>
+        <p class="quote">친해지라고 했지, 함께 망하라고 하지는 않았습니다.</p>
+      </div>
+      <div data-panel="pvp" role="tabpanel" hidden>
+        <ul class="rule-list">
+          <li><span class="rl-main">상대 팀원의 PC방 이용 발견·인증<small>상대 팀 탐사선 후퇴</small></span><span class="pts neg">-100점<small>-10광년</small></span></li>
+          <li><span class="rl-main">상대 팀원의 음주 현장 발견·인증<small>상대 팀 탐사선 후퇴</small></span><span class="pts neg">-100점<small>-10광년</small></span></li>
+        </ul>
+        <ul class="bullets">
+          <li>당사자가 동의했거나 직접 공개한 인증 자료만 인정합니다.</li>
+          <li>무단 촬영, 미행, 사생활 침해는 금지입니다.</li>
+          <li>같은 사건으로 반복 공격할 수 없고, 허위 신고는 인정하지 않습니다.</li>
+          <li>참가자 간 갈등과 인신공격은 금지이며, 최종 인정 여부는 학생회가 판단합니다.</li>
+        </ul>
+      </div>
     </div>
-
-    <details class="zones-table">
-      <summary>탐사 구역 지도 보기</summary>
-      <ol class="zone-list" id="zoneList"></ol>
-    </details>
   </section>
 
   <!-- VERIFY -->
   <section id="verify" class="section">
     <div class="sec-head">
+      <p class="eyebrow">TRANSMISSION</p>
+      <h2>인증 방법</h2>
+      <p class="sec-sub">공식 오픈채팅방에 <b>타임스탬프 사진 3장</b>과 <b>인증 양식</b>을 올리면 끝!</p>
+    </div>
+    <div class="verify-grid">
       <div>
-        <p class="eyebrow">TRANSMISSION</p>
-        <h2>인증 방법</h2>
+        <ol class="vsteps">
+          <li><b>START</b><span>공부 시작할 때</span></li>
+          <li><b>MID</b><span>공부 내용이 보이게</span></li>
+          <li><b>FINISH</b><span>공부 끝날 때</span></li>
+        </ol>
+        <ul class="checks">
+          <li>날짜·시간이 찍히는 <b>타임스탬프 카메라</b>로 촬영해요.</li>
+          <li>식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>개인 30분 5점 · 공동 30분 25점</small></li>
+          <li>공동 공부는 <b>팀원 전원</b>이 함께 있는 게 확인되어야 해요.</li>
+          <li>필기본은 한 주제·단원을 끝까지 정리한 자료가 1건이에요. <small>쪼개서 제출 불가</small></li>
+          <li>매일 <b>23:59</b>까지 올린 인증만 그날 기록으로 인정돼요.</li>
+        </ul>
+        <div class="openchat" id="openChat"></div>
+      </div>
+      <div class="panel tpl-panel">
+        <div class="panel-head">
+          <h3>인증 양식</h3>
+          <span class="muted">복사해서 오픈채팅방에 붙여넣기</span>
+        </div>
+        <div class="tabs fit" role="tablist" aria-label="인증 양식 종류" id="tplTabs"></div>
+        <pre class="tpl-pre" id="tplText"></pre>
+        <button class="btn primary block" id="tplCopy" type="button">이 양식 복사</button>
       </div>
     </div>
-    <div class="verify-steps">
-      <div class="vstep"><b>START</b><span>공부 시작 시점 촬영</span></div>
-      <div class="vstep"><b>MID</b><span>공부 중 실제 학습 내용 촬영</span></div>
-      <div class="vstep"><b>FINISH</b><span>공부 종료 시점 촬영</span></div>
-    </div>
-    <ul class="bullets verify-rules">
-      <li>모든 인증은 <b>공식 카카오톡 오픈채팅방</b>으로, 날짜·시간이 보이는 <b>타임스탬프 카메라</b>로 촬영합니다.</li>
-      <li>시작·중간·종료 사진 3장을 모두 제출해야 하며, 식사·휴식 시간은 제외합니다.</li>
-      <li>개인 공부는 30분당 5점, 공동 공부는 30분당 25점 단위로 인정합니다.</li>
-      <li>공동 공부는 팀원 전원의 참여를 확인할 수 있어야 합니다.</li>
-      <li>필기본은 한 주제·단원의 완결된 정리 자료를 1건으로 인정하며, 쪼개서 제출할 수 없습니다.</li>
-      <li>인증 마감은 매일 <b>23:59</b>, 탐사 현황 공개는 다음 날 <b>12:00</b>입니다.</li>
-    </ul>
-    <div class="templates" id="templates"></div>
-    <div class="openchat" id="openChat"></div>
   </section>
 
   <!-- AWARDS & SCHEDULE -->
   <section id="awards" class="section">
     <div class="sec-head">
-      <div>
-        <p class="eyebrow">REWARDS</p>
-        <h2>시상 · 일정</h2>
-      </div>
+      <p class="eyebrow">REWARDS</p>
+      <h2>시상 · 일정</h2>
+      <p class="sec-sub">총상금 <b>200,000원</b> · 종합 부문과 우수 필기본 부문은 중복 수상할 수 있어요.</p>
     </div>
     <div class="awards">
-      <div class="award gold"><span class="award-rank">종합 우승</span><b>100,000원</b><small>최종 누적 포인트 1위</small></div>
-      <div class="award silver"><span class="award-rank">종합 준우승</span><b>50,000원</b><small>최종 누적 포인트 2위</small></div>
-      <div class="award note-award"><span class="award-rank">우수 필기본</span><b>50,000원</b><small>필기본 완성도·활용성 평가</small></div>
+      <div class="award gold"><span class="award-rank">🥇 종합 우승</span><b>100,000원</b><small>최종 누적 포인트 1위</small></div>
+      <div class="award silver"><span class="award-rank">🥈 종합 준우승</span><b>50,000원</b><small>최종 누적 포인트 2위</small></div>
+      <div class="award note-award"><span class="award-rank">📝 우수 필기본</span><b>50,000원</b><small>완성도와 활용성 평가</small></div>
     </div>
-    <p class="muted center">총상금 200,000원 · 종합 부문과 우수 필기본 부문 중복 수상 가능</p>
 
     <div class="two-col">
+      <div class="panel">
+        <h3>미션 일정</h3>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
       <div class="panel">
         <h3>우수 필기본 평가 기준</h3>
         <ul class="score-bars">
           <li><span>전공 내용의 정확성</span><i style="--w:30%"></i><b>30</b></li>
-          <li><span>핵심 개념 정리 및 체계성</span><i style="--w:25%"></i><b>25</b></li>
+          <li><span>핵심 개념 정리와 체계성</span><i style="--w:25%"></i><b>25</b></li>
           <li><span>시험 대비 활용성</span><i style="--w:25%"></i><b>25</b></li>
-          <li><span>가독성 및 완성도</span><i style="--w:20%"></i><b>20</b></li>
+          <li><span>가독성과 완성도</span><i style="--w:20%"></i><b>20</b></li>
         </ul>
-        <p class="note">단순 제출량보다 질적 완성도와 실제 학습 활용성을 중심으로 평가합니다.</p>
-      </div>
-      <div class="panel">
-        <h3>미션 일정</h3>
-        <ol class="timeline" id="timeline"></ol>
+        <p class="note">제출한 양보다 내용의 완성도와 실제 시험 공부에 얼마나 도움이 되는지를 봅니다.</p>
       </div>
     </div>
   </section>
@@ -292,7 +282,7 @@
   </defs>
 </svg>
 
-<script src="js/engine.js"></script>
+<script src="js/engine.js?v=2"></script>
 <script>
   /* ?demo 로 데모 데이터 미리보기, 그 외에는 공식 데이터 */
   (function () {
@@ -301,6 +291,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js" defer></script>
+<script src="js/app.js?v=2" defer></script>
 </body>
 </html>

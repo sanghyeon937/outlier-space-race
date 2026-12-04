@@ -51,5 +51,7 @@
 ## 이미지
 `assets/planets/`(행성 13종)와 `assets/ships/`(탐사선 10종)는 `사진/` 폴더의 원본(장당 약 2MB)을 잘라 WebP로 줄인 것입니다(전체 약 450KB). 원본 폴더는 용량이 커서 배포하지 않습니다(`.gitignore`).
 
+`assets/brand/`는 학생회 OUTLIER 로고입니다. `사진/` 폴더의 로고 원본(JPG)에서 남색 배경을 걷어내 엠블럼(`outlier-mark.webp`)과 글자 로고(`outlier-wordmark.webp`)로 나눈 것으로, 상단 메뉴·맨 아래 영역·운영 도구에 쓰입니다. 브라우저 탭 아이콘(`favicon.png`, `apple-touch-icon.png`)과 카톡 미리보기 이미지(`og-image.jpg`)에도 같은 로고가 들어 있습니다.
+
 ## 재사용 (중간고사 등)
 운영 도구 **설정** 탭에서 시작일·일수·목적지·링크를 바꾸면 됩니다. 점수표는 `js/engine.js`의 `TYPES`, 구역은 `ZONES`에서 수정합니다.

@@ -16,7 +16,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sanghyeon937.github.io/outlier-space-race/">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,15 +28,16 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 </noscript>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <header class="topbar">
-  <a class="brand" href="#top" aria-label="학점스텔라 처음으로">
-    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-rocket"/></svg>
-    <span>OUTLIER</span><b>학점스텔라</b>
+  <a class="brand" href="#top" aria-label="OUTLIER 학점스텔라 처음으로">
+    <img class="brand-mark" src="assets/brand/outlier-mark.webp" alt="" width="540" height="303" decoding="async">
+    <img class="brand-word" src="assets/brand/outlier-wordmark.webp" alt="OUTLIER" width="706" height="60" decoding="async">
+    <b>학점스텔라</b>
   </a>
   <nav class="nav" aria-label="주요 메뉴">
     <a href="#race"><span class="w">탐사 </span>현황</a>
@@ -273,7 +275,13 @@
 
 <footer class="footer">
   <p class="footer-quote">친해지라고 했지, 함께 망하라고 하지는 않았습니다.</p>
-  <p class="footer-brand">OUTLIER<br><span>SEOIL UNIVERSITY · 36TH STUDENT COUNCIL · DEPARTMENT OF SMART MANAGEMENT</span></p>
+  <div class="footer-brand">
+    <img class="footer-mark" src="assets/brand/outlier-mark.webp" alt="" width="540" height="303" loading="lazy" decoding="async">
+    <img class="footer-word" src="assets/brand/outlier-wordmark.webp" alt="OUTLIER" width="706" height="60" loading="lazy" decoding="async">
+    <p class="footer-council"><span>36TH STUDENT COUNCIL</span></p>
+    <p class="footer-dept">SEOIL UNIVERSITY · DEPARTMENT OF SMART MANAGEMENT</p>
+    <p class="footer-slogan">정해진 궤도 너머, <b>새로운 가능성</b>을 향해.</p>
+  </div>
   <p class="muted" id="updatedAt"></p>
 </footer>
 
@@ -283,15 +291,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-rocket" viewBox="0 0 32 32">
-      <path d="M16 2c4.8 3.2 7.2 8 7.2 14.2v6.2l-2.6 2.6h-9.2l-2.6-2.6v-6.2C8.8 10 11.2 5.2 16 2z" fill="currentColor"/>
-      <circle cx="16" cy="13" r="3" fill="#0b1026"/>
-      <path d="M8.8 17.5L4 22.5V27l5.6-3.2zM23.2 17.5l4.8 5V27l-5.6-3.2z" fill="currentColor" opacity=".75"/>
-    </symbol>
-  </defs>
-</svg>
 
 <script src="js/engine.js?v=3"></script>
 <script>

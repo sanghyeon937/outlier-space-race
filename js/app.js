@@ -52,15 +52,22 @@
   var M = null, ships = {}, secretNodes = [], secretState = null;
   var introPending = false;   // 지도가 화면에 들어올 때 지구에서 현재 위치까지 날아가는 연출
 
+  /* 화면 폭에 따라 두 가지 지도
+   *  - 가로형(데스크톱·태블릿): 왼쪽 지구 → 오른쪽 종강 행성, 팀마다 가로 레인
+   *  - 세로형(모바일, 700px 미만): 아래 지구 → 위 종강 행성. 행성마다 한 줄씩 이름과 거리를 표시하고,
+   *    팀마다 세로 기둥을 하나씩 줘서 우주선끼리 겹치지 않게 한다 */
   function layout() {
-    var w = Math.max(280, Math.round(mapBox.clientWidth || 0));
-    // pl: 행성 크기, sw/sh: 우주선 이미지 상자 크기
-    return w < 700
-    // zz: 행성을 위아래로 번갈아 놓는 간격 (가로 위치는 광년 그대로, 겹치지 않게 지그재그)
-      ? { compact: true, W: w, L: 24, R: 26, top: 74, laneH: 48, bottom: 28, pl: 19, zz: 7, sw: 46, sh: 30 }
-      : { compact: false, W: w, L: 36, R: 48, top: 130, laneH: 60, bottom: 32, pl: 38, zz: 9, sw: 66, sh: 40 };
+    var w = Math.max(280, Math.round(mapBox.clientWidth || 0)), n = Math.max(model.teams.length, 1);
+    if (w >= 700) return { vertical: false, W: w, L: 36, R: 48, top: 130, laneH: 60, bottom: 32, pl: 38, zz: 9, sw: 66, sh: 40 };
+    var steps = scaleMax / 25, step = 46;
+    var laneL = Math.min(150, Math.round(w * (n > 6 ? .36 : .4))), laneR = w - 8, laneW = (laneR - laneL) / n;
+    var sw = Math.min(48, laneW * .92 / .62);           // 위를 향하게 돌리면 가로폭 = sh
+    return { vertical: true, W: w, top: 52, bottom: 40, len: steps * step, step: step,
+      planetX: 24, pl: 28, labelX: 46, laneL: laneL, laneR: laneR, laneW: laneW, sw: sw, sh: sw * .62,
+      crowded: laneW < 40 };   // 팀이 많아 기둥이 좁을 때: 숫자 엇갈림 + 팀 번호만
   }
   function X(ly) { return M.L + Math.max(0, Math.min(ly, scaleMax)) / scaleMax * (M.W - M.L - M.R); }
+  function Y(ly) { return M.top + M.len - Math.max(0, Math.min(ly, scaleMax)) / scaleMax * M.len; }
   function el(tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
     for (var k in attrs) n.setAttribute(k, attrs[k]);
@@ -68,68 +75,92 @@
     return n;
   }
   function zlabel(g, x, i, text, anchor) {
-    var y = M.compact ? 14 : (i % 2 ? 36 : 17);
+    var y = i % 2 ? 36 : 17;
     var dx = anchor === 'start' ? -8 : (anchor === 'end' ? 8 : 0);
     el('text', { x: x + dx, y: y, 'text-anchor': anchor, class: 'z-ko' }, g).textContent = text;
+  }
+  function vlabel(g, y, z, name) {   // 세로형: 행성 오른쪽에 이름 + 거리
+    el('text', { x: M.labelX, y: y - 1, class: 'z-ko' }, g).textContent = name;
+    el('text', { x: M.labelX, y: y + 13, class: 'z-d' }, g).textContent = z.d + '광년';
   }
 
   function planetImg(g, z, x, y, scale) {
     var goal = z.d === cfg.goal;
-    var h = M.pl * (goal ? 1.45 : 1) * (scale || 1), w = h * (z.wide ? 1.5 : 1);
+    var h = M.pl * (goal ? 1.45 : 1) * (scale || 1), w = h * (z.wide ? (M.vertical ? 1.35 : 1.5) : 1);
     return el('image', { href: 'assets/planets/' + z.img + '.webp', x: x - w / 2, y: y - h / 2, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' }, g);
   }
 
   function buildMap(snap) {
     M = layout();
-    var teams = model.teams, n = Math.max(teams.length, 1);
-    var H = M.top + n * M.laneH + M.bottom;
+    var teams = model.teams, n = Math.max(teams.length, 1), V = M.vertical;
+    var H = V ? M.top + M.len + M.bottom : M.top + n * M.laneH + M.bottom;
     mapEl.setAttribute('viewBox', '0 0 ' + M.W + ' ' + H);
+    mapEl.classList.toggle('vertical', V);
     mapEl.innerHTML = ''; ships = {}; secretNodes = []; secretState = null;
     var defs = el('defs', {}, mapEl);
     defs.innerHTML =
       '<radialGradient id="g-goal"><stop offset="0" stop-color="#ffcc66" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>' +
       teams.map(function (t) {
-        return '<linearGradient id="g-trail-' + esc(t.id) + '" x1="0" x2="1"><stop offset="0" stop-color="' + color(t) + '" stop-opacity="0"/><stop offset="1" stop-color="' + color(t) + '" stop-opacity=".6"/></linearGradient>';
+        var dir = V ? 'x1="0" y1="1" x2="0" y2="0"' : 'x1="0" x2="1"';
+        return '<linearGradient id="g-trail-' + esc(t.id) + '" ' + dir + '><stop offset="0" stop-color="' + color(t) + '" stop-opacity="0"/><stop offset="1" stop-color="' + color(t) + '" stop-opacity=".6"/></linearGradient>';
       }).join('');
 
     // 구역 (행성 이미지)
-    var zg = el('g', {}, mapEl), py0 = M.top - (M.compact ? 28 : 44), lastI = model.zones.length - 1;
+    var zg = el('g', {}, mapEl), lastI = model.zones.length - 1, py0 = M.top - 44;
     model.zones.forEach(function (z, i) {
-      var x = X(z.d), goal = z.d === cfg.goal, major = z.d % 50 === 0;
-      var py = goal ? py0 : py0 + (i % 2 ? M.zz : -M.zz);
-      if (!M.compact || major) {
+      var goal = z.d === cfg.goal, x, y;
+      if (V) {
+        x = M.planetX; y = Y(z.d);
+        el('line', { x1: M.laneL - 6, x2: M.laneR, y1: y, y2: y, class: 'zline' + (goal ? ' goal' : '') }, zg);
+      } else {
+        x = X(z.d); y = goal ? py0 : py0 + (i % 2 ? M.zz : -M.zz);
         el('line', { x1: x, x2: x, y1: M.top - 4, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
         el('text', { x: x, y: H - 10, 'text-anchor': 'middle', class: 'z-d' }, zg).textContent = z.d;
       }
       var g = el('g', { class: 'planet' }, zg);
-      if (goal) el('circle', { cx: x, cy: py, r: M.pl * 1.25, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
-      if (z.secret) { secretNodes.push({ z: z, g: g, x: x, y: py, i: i }); return; }
-      planetImg(g, z, x, py);
+      if (goal) el('circle', { cx: x, cy: y, r: M.pl * 1.25, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
+      if (z.secret) { secretNodes.push({ z: z, g: g, x: x, y: y, i: i }); return; }
+      planetImg(g, z, x, y);
       el('title', {}, g).textContent = z.ko + ' · ' + z.d + '광년';
-      if (!M.compact || i === 0 || i === lastI) zlabel(g, x, i, z.ko, i === 0 ? 'start' : (i === lastI ? 'end' : 'middle'));
+      if (V) vlabel(g, y, z, z.ko);
+      else zlabel(g, x, i, z.ko, i === 0 ? 'start' : (i === lastI ? 'end' : 'middle'));
     });
 
     // 레인 + 탐사선 (팀이 고른 우주선 이미지)
     var lg = el('g', {}, mapEl);
     teams.forEach(function (t, i) {
-      var y = M.top + i * M.laneH + M.laneH / 2, c = color(t), sh = R.shipOf(t);
-      el('line', { x1: M.L, x2: M.W - M.R, y1: y, y2: y, class: 'lane' }, lg);
-      var trail = el('rect', { x: 0, y: -1.5, width: 1, height: 3, rx: 1.5, fill: 'url(#g-trail-' + t.id + ')', class: 'trail' }, lg);
+      var c = color(t), sh = R.shipOf(t), lane;
+      if (V) {
+        lane = M.laneL + M.laneW * (i + .5);
+        el('line', { x1: lane, x2: lane, y1: M.top - 10, y2: Y(0), class: 'lane' }, lg);
+        if (M.crowded) {
+          el('circle', { cx: lane, cy: H - 19, r: 9, fill: 'rgba(5,6,15,.9)', stroke: c, 'stroke-width': 1.5 }, lg);
+          el('text', { x: lane, y: H - 15, 'text-anchor': 'middle', class: 'lane-no small', fill: c }, lg).textContent = t.no;
+        } else el('text', { x: lane, y: H - 14, 'text-anchor': 'middle', class: 'lane-no', fill: c }, lg).textContent = t.no + '팀';
+      } else {
+        lane = M.top + i * M.laneH + M.laneH / 2;
+        el('line', { x1: M.L, x2: M.W - M.R, y1: lane, y2: lane, class: 'lane' }, lg);
+      }
+      var trail = el('rect', V ? { x: -1.5, y: -1, width: 3, height: 1, rx: 1.5, class: 'trail', fill: 'url(#g-trail-' + t.id + ')' }
+                               : { x: 0, y: -1.5, width: 1, height: 3, rx: 1.5, class: 'trail', fill: 'url(#g-trail-' + t.id + ')' }, lg);
       var g = el('g', { class: 'ship', tabindex: 0, role: 'button' }, lg);
-      var ring = el('ellipse', { rx: M.sw * .6, ry: M.sh * .75, fill: 'none', stroke: '#a77bff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: 0 }, g);
+      var ring = el('ellipse', V ? { rx: M.sh * .85, ry: M.sw * .62 } : { rx: M.sw * .6, ry: M.sh * .75 }, g);
+      ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', '#a77bff'); ring.setAttribute('stroke-width', 1.5);
+      ring.setAttribute('stroke-dasharray', '3 4'); ring.setAttribute('opacity', 0);
       var body = el('g', { class: 'body' }, g);
       body.style.animationDelay = (-i * .7) + 's';
-      el('image', { href: 'assets/ships/' + sh.id + '.webp', x: -M.sw / 2, y: -M.sh / 2, width: M.sw, height: M.sh, preserveAspectRatio: 'xMidYMid meet' }, body);
+      el('image', { href: 'assets/ships/' + sh.id + '.webp', x: -M.sw / 2, y: -M.sh / 2, width: M.sw, height: M.sh, preserveAspectRatio: 'xMidYMid meet',
+        transform: V ? 'rotate(-90)' : '' }, body);
       var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .8, class: 'tag-bg' }, g);
-      var tx = el('text', { x: 0, y: 4.3, class: 'team-ly' }, g);
-      ships[t.id] = { g: g, trail: trail, y: y, bg: bg, tx: tx, ring: ring, team: t };
+      var tx = el('text', { x: 0, y: 4.3, class: 'team-ly', 'text-anchor': V ? 'middle' : 'start' }, g);
+      ships[t.id] = { g: g, trail: trail, lane: lane, bg: bg, tx: tx, ring: ring, team: t, idx: i };
       g.addEventListener('click', function () { openTeam(t.id); });
       g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTeam(t.id); } });
     });
 
     if (!teams.length) {
-      el('text', { x: M.W / 2, y: M.top + M.laneH / 2 + 5, 'text-anchor': 'middle', class: 'map-msg' }, mapEl)
-        .textContent = '탐사선 발사 대기 중';
+      var mx = V ? (M.laneL + M.laneR) / 2 : M.W / 2, my = V ? M.top + M.len / 2 : M.top + M.laneH / 2 + 5;
+      el('text', { x: mx, y: my, 'text-anchor': 'middle', class: 'map-msg' }, mapEl).textContent = '탐사선 발사 대기 중';
     }
     updateMap(snap);
   }
@@ -140,39 +171,49 @@
       if (revealed) {
         planetImg(s.g, s.z, s.x, s.y, 1.15).setAttribute('class', 'bh-pulse');
         el('title', {}, s.g).textContent = s.z.ko + ' · ' + s.z.d + '광년';
-        zlabel(s.g, s.x, s.i, s.z.ko, 'middle');
+        if (M.vertical) vlabel(s.g, s.y, s.z, s.z.ko); else zlabel(s.g, s.x, s.i, s.z.ko, 'middle');
       } else {
         el('circle', { cx: s.x, cy: s.y, r: M.pl * .32, fill: 'none', stroke: '#8f97c2', 'stroke-dasharray': '2 3' }, s.g);
         el('text', { x: s.x, y: s.y + 4, 'text-anchor': 'middle', class: 'z-q' }, s.g).textContent = '?';
-        if (!M.compact) zlabel(s.g, s.x, s.i, '???', 'middle');
+        if (M.vertical) vlabel(s.g, s.y, s.z, '???'); else zlabel(s.g, s.x, s.i, '???', 'middle');
       }
     });
   }
 
   function updateMap(snap) {
     if (secretState !== snap.revealed) { drawSecrets(snap.revealed); secretState = snap.revealed; }
-    var list = [];
+    var list = [], V = M.vertical;
     // 1) 위치·텍스트를 먼저 모두 적용하고 2) 그다음에 글자 폭을 잰다 (중간에 레이아웃이 계산되면 애니메이션이 튄다)
     snap.rows.forEach(function (r) {
       var s = ships[r.id]; if (!s) return;
-      var x = X(r.ly);
-      s.g.style.transform = 'translate(' + x + 'px,' + s.y + 'px)';
-      s.trail.style.transform = 'translate(' + M.L + 'px,' + s.y + 'px) scaleX(' + Math.max(0, x - M.L) + ')';
+      var x = V ? s.lane : X(r.ly), y = V ? Y(r.ly) : s.lane;
+      s.g.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      s.trail.style.transform = V ? 'translate(' + x + 'px,' + Y(0) + 'px) scaleY(' + Math.max(0, Y(0) - y) + ')'
+                                  : 'translate(' + M.L + 'px,' + y + 'px) scaleX(' + Math.max(0, x - M.L) + ')';
       s.g.classList.toggle('trapped', r.bh === 'trapped');
       s.ring.setAttribute('opacity', r.bh === 'trapped' ? 1 : 0);
-      s.tx.textContent = s.team.no + '팀 · ' + R.fmtLy(r.ly) + '광년';
+      s.tx.textContent = V ? Math.round(r.ly) : s.team.no + '팀 · ' + R.fmtLy(r.ly) + '광년';
       s.g.setAttribute('aria-label', R.teamFull(s.team) + ' (' + R.shipOf(s.team).name + '), ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위. 눌러서 상세 보기');
-      list.push({ s: s, x: x });
+      list.push({ s: s, x: x, y: y });
     });
     list.forEach(function (o) {
       var s = o.s, tw = 0;
       try { tw = s.tx.getComputedTextLength(); } catch (e) { /* 숨겨진 상태 */ }
-      if (!tw) tw = s.tx.textContent.length * 7.4;
-      var w = tw + 20, off = M.sw / 2 + 2;
-      var left = (o.x + off + w > M.W - 4) ? -off - w : off;   // 오른쪽 끝에서는 꼬리표를 왼쪽으로
-      s.bg.setAttribute('width', w);
-      s.bg.setAttribute('x', left);
-      s.tx.setAttribute('x', left + 10);
+      if (!tw) tw = s.tx.textContent.length * 7;
+      if (V) {
+        // 세로형: 거리 숫자를 우주선 머리 위에 (맨 위에 닿으면 아래쪽으로)
+        // 기둥이 좁으면 이웃끼리 위/아래로 엇갈리게
+        var w = tw + 12, top = o.y - M.sw / 2 - 22, below = top < 4 || (M.crowded && s.idx % 2 === 1 && o.y + M.sw / 2 + 24 < Y(0));
+        var ty = below ? M.sw / 2 + 4 : -M.sw / 2 - 22;
+        s.bg.setAttribute('width', w); s.bg.setAttribute('height', 18); s.bg.setAttribute('rx', 9);
+        s.bg.setAttribute('x', -w / 2); s.bg.setAttribute('y', ty);
+        s.tx.setAttribute('x', 0); s.tx.setAttribute('y', ty + 13);
+      } else {
+        var w2 = tw + 20, off = M.sw / 2 + 2;
+        var left = (o.x + off + w2 > M.W - 4) ? -off - w2 : off;   // 오른쪽 끝에서는 꼬리표를 왼쪽으로
+        s.bg.setAttribute('width', w2); s.bg.setAttribute('x', left);
+        s.tx.setAttribute('x', left + 10);
+      }
     });
   }
 

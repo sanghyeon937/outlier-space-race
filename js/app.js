@@ -9,9 +9,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
 
-  var PALETTE = ['#ff6b81', '#4dabf7', '#ffd43b', '#5ef0a0', '#c77dff', '#ff922b', '#3bc9db', '#f783ac', '#a9e34b', '#e599f7'];
-  function color(t) { return t.color || PALETTE[(t.no - 1) % PALETTE.length]; }
-  var ZCOL = ['#4dabf7', '#dee2e6', '#c08552', '#868e96', '#74c0fc', '#9775fa', '#5ee7ff', '#a77bff', '#5ef0a0', '#f783ac', '#ffd43b', '#e599f7', '#ff922b'];
+  function color(t) { return t.color || R.shipOf(t).color; }
+  function shipImg(t, cls) { var sh = R.shipOf(t); return '<img class="' + (cls || 'ship-ic') + '" src="assets/ships/' + sh.id + '.webp" alt="' + esc(sh.name) + '" loading="lazy" decoding="async">'; }
 
   var params = new URLSearchParams(location.search);
   var day = clampDay(params.has('day') ? +params.get('day') : model.maxDay);
@@ -55,9 +54,10 @@
 
   function layout() {
     var w = Math.max(280, Math.round(mapBox.clientWidth || 0));
+    // pl: 행성 크기, sw/sh: 우주선 이미지 상자 크기
     return w < 700
-      ? { compact: true, W: w, L: 30, R: 30, top: 54, laneH: 42, bottom: 28, k: .8 }
-      : { compact: false, W: w, L: 40, R: 56, top: 88, laneH: 48, bottom: 32, k: 1 };
+      ? { compact: true, W: w, L: 30, R: 30, top: 62, laneH: 48, bottom: 28, pl: 21, sw: 46, sh: 30 }
+      : { compact: false, W: w, L: 46, R: 60, top: 116, laneH: 60, bottom: 32, pl: 40, sw: 66, sh: 40 };
   }
   function X(ly) { return M.L + Math.max(0, Math.min(ly, scaleMax)) / scaleMax * (M.W - M.L - M.R); }
   function el(tag, attrs, parent) {
@@ -67,9 +67,15 @@
     return n;
   }
   function zlabel(g, x, i, text, anchor) {
-    var y = M.compact ? 18 : (i % 2 ? 42 : 22);
+    var y = M.compact ? 14 : (i % 2 ? 36 : 17);
     var dx = anchor === 'start' ? -8 : (anchor === 'end' ? 8 : 0);
     el('text', { x: x + dx, y: y, 'text-anchor': anchor, class: 'z-ko' }, g).textContent = text;
+  }
+
+  function planetImg(g, z, x, y, scale) {
+    var goal = z.d === cfg.goal;
+    var h = M.pl * (goal ? 1.45 : 1) * (scale || 1), w = h * (z.wide ? 1.5 : 1);
+    return el('image', { href: 'assets/planets/' + z.img + '.webp', x: x - w / 2, y: y - h / 2, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' }, g);
   }
 
   function buildMap(snap) {
@@ -80,42 +86,39 @@
     mapEl.innerHTML = ''; ships = {}; secretNodes = []; secretState = null;
     var defs = el('defs', {}, mapEl);
     defs.innerHTML =
-      '<radialGradient id="g-goal"><stop offset="0" stop-color="#ffcc66" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="g-bh"><stop offset=".35" stop-color="#000"/><stop offset=".7" stop-color="#5b2bbf" stop-opacity=".8"/><stop offset="1" stop-color="#a77bff" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="g-flame" x1="1" x2="0"><stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#ffb547"/><stop offset="1" stop-color="#ff5d2a" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="g-goal"><stop offset="0" stop-color="#ffcc66" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>' +
       teams.map(function (t) {
-        return '<linearGradient id="g-trail-' + esc(t.id) + '" x1="0" x2="1"><stop offset="0" stop-color="' + color(t) + '" stop-opacity="0"/><stop offset="1" stop-color="' + color(t) + '" stop-opacity=".55"/></linearGradient>';
+        return '<linearGradient id="g-trail-' + esc(t.id) + '" x1="0" x2="1"><stop offset="0" stop-color="' + color(t) + '" stop-opacity="0"/><stop offset="1" stop-color="' + color(t) + '" stop-opacity=".6"/></linearGradient>';
       }).join('');
 
-    // 구역
-    var zg = el('g', {}, mapEl), py = M.top - (M.compact ? 16 : 24), lastI = model.zones.length - 1;
+    // 구역 (행성 이미지)
+    var zg = el('g', {}, mapEl), py = M.top - (M.compact ? 24 : 38), lastI = model.zones.length - 1;
     model.zones.forEach(function (z, i) {
-      var x = X(z.d), goal = z.d === cfg.goal, major = z.d % 100 === 0;
+      var x = X(z.d), goal = z.d === cfg.goal, major = z.d % 50 === 0;
       if (!M.compact || major) {
-        el('line', { x1: x, x2: x, y1: M.top - 6, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
+        el('line', { x1: x, x2: x, y1: M.top - 4, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
         el('text', { x: x, y: H - 10, 'text-anchor': 'middle', class: 'z-d' }, zg).textContent = z.d;
       }
-      var g = el('g', {}, zg);
-      var pr = (goal ? 12 : (z.d === 0 ? 9 : 6.5)) * (M.compact ? .62 : 1);
-      if (goal) el('circle', { cx: x, cy: py, r: pr * 2.3, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
+      var g = el('g', { class: 'planet' }, zg);
+      if (goal) el('circle', { cx: x, cy: py, r: M.pl * 1.25, fill: 'url(#g-goal)', class: 'goal-glow' }, g);
       if (z.secret) { secretNodes.push({ z: z, g: g, x: x, y: py, i: i }); return; }
-      el('circle', { cx: x, cy: py, r: pr, fill: ZCOL[i % ZCOL.length], opacity: .95 }, g);
-      if (!M.compact && (z.d === 50 || z.d === 400)) el('ellipse', { cx: x, cy: py, rx: pr + 5, ry: 2.5, fill: 'none', stroke: ZCOL[i % ZCOL.length], 'stroke-opacity': .6 }, g);
+      planetImg(g, z, x, py);
+      el('title', {}, g).textContent = z.ko + ' · ' + z.d + '광년';
       if (!M.compact || i === 0 || i === lastI) zlabel(g, x, i, z.ko, i === 0 ? 'start' : (i === lastI ? 'end' : 'middle'));
     });
 
-    // 레인 + 탐사선
-    var lg = el('g', {}, mapEl), k = M.k;
+    // 레인 + 탐사선 (팀이 고른 우주선 이미지)
+    var lg = el('g', {}, mapEl);
     teams.forEach(function (t, i) {
-      var y = M.top + i * M.laneH + M.laneH / 2, c = color(t);
+      var y = M.top + i * M.laneH + M.laneH / 2, c = color(t), sh = R.shipOf(t);
       el('line', { x1: M.L, x2: M.W - M.R, y1: y, y2: y, class: 'lane' }, lg);
       var trail = el('rect', { x: 0, y: -1.5, width: 1, height: 3, rx: 1.5, fill: 'url(#g-trail-' + t.id + ')', class: 'trail' }, lg);
       var g = el('g', { class: 'ship', tabindex: 0, role: 'button' }, lg);
-      el('ellipse', { cx: -16 * k, cy: 0, rx: 12 * k, ry: 4.2 * k, fill: 'url(#g-flame)', class: 'flame' }, g);
-      var ring = el('circle', { r: 19 * k, fill: 'none', stroke: '#a77bff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: 0 }, g);
+      var ring = el('ellipse', { rx: M.sw * .6, ry: M.sh * .75, fill: 'none', stroke: '#a77bff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: 0 }, g);
       var body = el('g', { class: 'body' }, g);
-      el('use', { href: '#i-rocket', x: -14 * k, y: -14 * k, width: 28 * k, height: 28 * k, transform: 'rotate(90)', color: c }, body);
-      var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .75, class: 'tag-bg' }, g);
+      body.style.animationDelay = (-i * .7) + 's';
+      el('image', { href: 'assets/ships/' + sh.id + '.webp', x: -M.sw / 2, y: -M.sh / 2, width: M.sw, height: M.sh, preserveAspectRatio: 'xMidYMid meet' }, body);
+      var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .8, class: 'tag-bg' }, g);
       var tx = el('text', { x: 0, y: 4.3, class: 'team-ly' }, g);
       ships[t.id] = { g: g, trail: trail, y: y, bg: bg, tx: tx, ring: ring, team: t };
       g.addEventListener('click', function () { openTeam(t.id); });
@@ -130,16 +133,15 @@
   }
 
   function drawSecrets(revealed) {
-    var k = M.compact ? .56 : .8;
     secretNodes.forEach(function (s) {
       while (s.g.firstChild) s.g.removeChild(s.g.firstChild);
       if (revealed) {
-        el('circle', { cx: s.x, cy: s.y, r: 20 * k, fill: 'url(#g-bh)', class: 'bh-swirl' }, s.g);
-        el('ellipse', { cx: s.x, cy: s.y, rx: 16 * k, ry: 5 * k, fill: 'none', stroke: '#c9a8ff', 'stroke-width': 1.2, opacity: .8, class: 'bh-swirl' }, s.g);
-        el('circle', { cx: s.x, cy: s.y, r: 6 * k, fill: '#000' }, s.g);
+        planetImg(s.g, s.z, s.x, s.y, 1.15).setAttribute('class', 'bh-pulse');
+        el('title', {}, s.g).textContent = s.z.ko + ' · ' + s.z.d + '광년';
         zlabel(s.g, s.x, s.i, s.z.ko, 'middle');
       } else {
-        el('circle', { cx: s.x, cy: s.y, r: M.compact ? 4 : 6.5, fill: 'none', stroke: '#8f97c2', 'stroke-dasharray': '2 3' }, s.g);
+        el('circle', { cx: s.x, cy: s.y, r: M.pl * .32, fill: 'none', stroke: '#8f97c2', 'stroke-dasharray': '2 3' }, s.g);
+        el('text', { x: s.x, y: s.y + 4, 'text-anchor': 'middle', class: 'z-q' }, s.g).textContent = '?';
         if (!M.compact) zlabel(s.g, s.x, s.i, '???', 'middle');
       }
     });
@@ -157,15 +159,15 @@
       s.g.classList.toggle('trapped', r.bh === 'trapped');
       s.ring.setAttribute('opacity', r.bh === 'trapped' ? 1 : 0);
       s.tx.textContent = s.team.no + '팀 · ' + R.fmtLy(r.ly) + '광년';
-      s.g.setAttribute('aria-label', R.teamFull(s.team) + ', ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위. 눌러서 상세 보기');
+      s.g.setAttribute('aria-label', R.teamFull(s.team) + ' (' + R.shipOf(s.team).name + '), ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위. 눌러서 상세 보기');
       list.push({ s: s, x: x });
     });
     list.forEach(function (o) {
       var s = o.s, tw = 0;
       try { tw = s.tx.getComputedTextLength(); } catch (e) { /* 숨겨진 상태 */ }
       if (!tw) tw = s.tx.textContent.length * 7.4;
-      var w = tw + 20, off = 17 * M.k + 3;
-      var left = (o.x + off + w > M.W - 4) ? -(off + 8 * M.k) - w : off;   // 오른쪽 끝에서는 꼬리표를 왼쪽으로
+      var w = tw + 20, off = M.sw / 2 + 2;
+      var left = (o.x + off + w > M.W - 4) ? -off - w : off;   // 오른쪽 끝에서는 꼬리표를 왼쪽으로
       s.bg.setAttribute('width', w);
       s.bg.setAttribute('x', left);
       s.tx.setAttribute('x', left + 10);
@@ -198,7 +200,8 @@
     zoneListState = s.revealed;
     $('zoneList').innerHTML = model.zones.map(function (z, i) {
       var hide = z.secret && !s.revealed;
-      return '<li class="' + (hide ? 'secret' : '') + '" style="--c:' + (z.secret ? '#a77bff' : ZCOL[i % ZCOL.length]) + '"><i></i><b>' + z.d + '</b><span>' + (hide ? '??? 미확인 신호' : esc(z.ko)) + '</span></li>';
+      return '<li class="' + (hide ? 'secret' : '') + '">' + (hide ? '<i class="z-unknown">?</i>' : '<img src="assets/planets/' + z.img + '.webp" alt="" loading="lazy" decoding="async">') +
+        '<b>' + z.d + '</b><span>' + (hide ? '??? 미확인 신호' : esc(z.ko)) + '</span></li>';
     }).join('');
   }
 
@@ -243,8 +246,8 @@
       var delta = !day ? '' : (r.deltaLy >= 0 ? '<span class="up">당일 +' + R.fmtLy(r.deltaLy) + '</span>' : '<span class="down">당일 ' + R.fmtLy(r.deltaLy) + '</span>');
       return '<li><button class="row" data-id="' + esc(t.id) + '" style="--c:' + color(t) + '">' +
         '<span class="rank r' + r.rank + '"><b>' + r.rank + '</b>' + rd + '</span>' +
-        '<span class="row-main"><span class="row-name"><i class="dot"></i><strong>' + esc(R.teamFull(t)) + '</strong>' + badges(r) + '</span>' +
-        '<span class="row-where">' + esc(whereText(r, s)) + '</span>' +
+        '<span class="row-main"><span class="row-name">' + shipImg(t) + '<strong>' + esc(R.teamFull(t)) + '</strong></span>' +
+        '<span class="row-where">' + badges(r) + esc(whereText(r, s)) + '</span>' +
         '<span class="bar"><i style="--w:' + pct + '%"></i></span></span>' +
         '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + '</span>' +
         '</button></li>';
@@ -310,7 +313,7 @@
     if (r.bh === 'trapped') {
       var pct = Math.min(100, r.bhProgress / r.bhNeed * 100);
       bhHtml = '<div class="bh-meter"><b>🚨 블랙홀 긴급 탈출 미션</b><br>' +
-        '탈출 에너지 <b>' + R.fmtLy(Math.min(r.bhProgress, r.bhNeed)) + ' / ' + R.fmtLy(r.bhNeed) + '광년</b>' + (pct >= 100 ? ' · 충전 완료!' : ' · 개인·팀 공동 공부만 인정') +
+        '탈출 에너지 <b>' + R.fmtLy(Math.min(r.bhProgress, r.bhNeed)) + ' / ' + R.fmtLy(r.bhNeed) + '광년</b>' + (pct >= 100 ? ' · 충전 완료!' : ' · 개인 공부만 인정') +
         '<span class="bar"><i style="--w:' + pct + '%"></i></span>' +
         (r.pendingLy > 0 ? '<p class="note" style="margin-top:8px">탈출하면 +' + R.fmtLy(r.pendingLy) + '광년이 한꺼번에 반영됩니다.</p>' : '') + '</div>';
     }
@@ -324,8 +327,8 @@
     });
     entries.sort(function (a, b) { return b.pts - a.pts; });
     $('tdBody').innerHTML =
-      '<div class="td-head" style="--c:' + c + '"><div class="td-ship"><svg viewBox="0 0 32 32"><use href="#i-rocket"/></svg></div>' +
-      '<div><h3 id="tdTitle">' + esc(R.teamFull(t)) + '</h3><p>' + esc(t.slogan || '') + '</p></div>' +
+      '<div class="td-head" style="--c:' + c + '"><div class="td-ship">' + shipImg(t, 'td-ship-img') + '</div>' +
+      '<div><h3 id="tdTitle">' + esc(R.teamFull(t)) + '</h3><p>' + esc(t.slogan || '') + '</p><p class="td-shipname">🚀 ' + esc(R.shipOf(t).name) + '</p></div>' +
       '<button class="icon-btn td-close" aria-label="닫기">×</button></div>' +
       '<div class="td-stats"><div><span>순위</span><b>' + r.rank + '<small>위</small></b></div>' +
       '<div><span>이동 거리</span><b>' + R.fmtLy(r.ly) + '<small>광년</small></b></div>' +
@@ -341,7 +344,6 @@
       '<p class="td-sec">지금까지의 활동</p>' +
       '<dl class="td-cats">' +
       '<div><dt>개인 공부</dt><dd>' + R.fmtLy(cat.soloH) + '시간</dd></div>' +
-      '<div><dt>팀 공동 공부</dt><dd>' + R.fmtLy(cat.teamH) + '시간</dd></div>' +
       '<div><dt>필기본 제출</dt><dd>' + cat.notes + '건</dd></div>' +
       '<div><dt>보너스·이벤트</dt><dd>' + R.fmtPts(cat.bonus) + '점</dd></div>' +
       (cat.pvp ? '<div><dt>PVP 피해</dt><dd class="down">' + R.fmtPts(cat.pvp) + '점</dd></div>' : '') +
@@ -412,7 +414,7 @@
   });
 
   /* ============================== hero: 신청 안내 · 버튼 ============================== */
-  var APPLY_TPL = '[SPACE RACE 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n지원 구분: 멘토(2학년) / 멘티(1학년)\n학습 희망 전공 과목:\n자신 있는 전공 과목 (멘토):\n공동 학습 가능 시간:\n카카오톡 오픈채팅 참여 가능 여부:';
+  var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n카카오톡 오픈채팅 참여 가능 여부:';
   (function hero() {
     var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
     var chat = cfg.links.openChat, h = '';
@@ -434,7 +436,7 @@
             : '<span class="btn primary" aria-disabled="true"><span class="step">2</span>인스타 DM 전송</span>') +
         '</div>' +
         '<details class="apply-tpl"><summary>신청 양식 미리보기</summary><pre class="tpl-pre">' + esc(APPLY_TPL) + '</pre></details>' +
-        '<p class="status-sub">모집 ' + md(sch.recruitStart) + '–' + md(sch.recruitEnd) + ' · 개인 단위로 신청하면 학생회가 멘토 1명 + 멘티 2명으로 팀을 짜서 ' + md(sch.matching) + '에 발표합니다.' +
+        '<p class="status-sub">모집 ' + md(sch.recruitStart) + '–' + md(sch.recruitEnd) + ' · 학년 상관없이 3명씩 팀을 짜서 ' + md(sch.matching) + '에 발표합니다. 같이 하고 싶은 친구가 있으면 양식에 적어주세요.' +
         (ig ? ' <a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : '') + '</p></div>';
       $('copyApply').addEventListener('click', function () { copy(APPLY_TPL, '신청 양식을 복사했어요. 인스타 DM에 붙여넣으세요!'); });
       $('ctaApply').addEventListener('click', function () {
@@ -445,6 +447,20 @@
   })();
 
   /* ============================== static content ============================== */
+  // 탐사선 격납고: 고를 수 있는 우주선과 탑승 팀
+  (function hangar() {
+    var taken = {};
+    model.teams.forEach(function (t) { if (t.ship) (taken[t.ship] = taken[t.ship] || []).push(t); });
+    $('hangarGrid').innerHTML = R.SHIPS.map(function (sh) {
+      var crew = taken[sh.id] || [];
+      return '<li class="hangar-card' + (crew.length ? ' taken' : '') + '" style="--c:' + sh.color + '">' +
+        '<div class="hangar-img"><img src="assets/ships/' + sh.id + '.webp" alt="" loading="lazy" decoding="async"></div>' +
+        '<b>' + esc(sh.name) + '</b><span>' + esc(sh.desc) + '</span>' +
+        (crew.length ? '<em>' + crew.map(function (t) { return esc(R.teamFull(t)); }).join(', ') + ' 탑승</em>' : '<em class="free">탑승 가능</em>') +
+        '</li>';
+    }).join('');
+  })();
+
   // 탭 (규칙)
   each(document.querySelectorAll('[data-tabs]'), function (bar) {
     var panels = document.querySelectorAll('[data-panels="' + bar.dataset.tabs + '"] > [data-panel]');
@@ -467,7 +483,6 @@
   (function templates() {
     var T = [
       ['개인 공부', '[개인 공부 인증]\n\n팀명:\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
-      ['공동 공부', '[팀 공동 공부 인증]\n\n팀명:\n참여 팀원:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
       ['필기본', '[전공 필기본 인증]\n\n팀명:\n작성자:\n과목:\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
       ['팀 보너스', '[팀 보너스 미션 인증]\n\n팀명:\n미션명:\n참여 팀원:\n획득 포인트:\n\n관련 인증 사진 첨부']
     ];

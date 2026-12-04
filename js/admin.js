@@ -8,7 +8,6 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var KEY = 'outlier-space-race:draft';
-  var PALETTE = ['#ff6b81', '#4dabf7', '#ffd43b', '#5ef0a0', '#c77dff', '#ff922b', '#3bc9db', '#f783ac', '#a9e34b', '#e599f7'];
 
   var official = clone(window.RACE_DATA || {});
   var data, undoStack = [];
@@ -166,11 +165,10 @@
   /* ---------------------------- suggestions ---------------------------- */
   function hoursOn(team, day) {
     var list = data.ledger.filter(function (e) { return e.team === team.id && +e.day === day; });
-    var teamH = list.filter(function (e) { return e.type === 'study_team'; }).reduce(function (s, e) { return s + (+e.qty || 0); }, 0);
     var res = members(team).map(function (m) {
       var solo = list.filter(function (e) { return e.type === 'study_solo' && e.member === m.name; }).reduce(function (s, e) { return s + (+e.qty || 0); }, 0);
       var notes = list.filter(function (e) { return e.type === 'note' && e.member === m.name; }).reduce(function (s, e) { return s + (+e.qty || 1); }, 0);
-      return { name: m.name, role: m.role, solo: solo, team: teamH, total: solo + teamH, notes: notes };
+      return { name: m.name, solo: solo, total: solo, notes: notes };
     });
     return res;
   }
@@ -240,7 +238,7 @@
     $('matrix').innerHTML = data.teams.map(function (t) {
       var hrs = hoursOn(t, d);
       if (!hrs.length) return '<p class="muted">' + esc(R.teamFull(t)) + ' — 팀원 미등록</p>';
-      return '<table class="mx"><caption>' + esc(R.teamFull(t)) + '</caption><thead><tr><th>팀원</th><th class="num">개인</th><th class="num">공동</th><th class="num">합계</th><th class="num">필기본</th></tr></thead><tbody>' +
+      return '<table class="mx"><caption>' + esc(R.teamFull(t)) + '</caption><thead><tr><th>팀원</th><th class="num">개인 공부</th><th class="num">필기본</th></tr></thead><tbody>' +
         hrs.map(function (h) {
           return '<tr><td>' + esc(h.name) + (h.role ? ' <small class="muted">' + esc(h.role) + '</small>' : '') + '</td><td class="num' + (h.solo > 8 ? ' over' : '') + '">' + h.solo + 'h</td><td class="num">' + h.team + 'h</td>' +
             '<td class="num ' + (h.total >= 2 ? 'ok' : '') + '">' + h.total + 'h</td><td class="num' + (h.notes > 2 ? ' over' : '') + '">' + h.notes + '</td></tr>';
@@ -282,42 +280,168 @@
 
   /* ---------------------------- render: teams ---------------------------- */
   function renderTeams() {
+    var counts = nameCounts(), dupes = {};
+    Object.keys(counts).forEach(function (n) { if (counts[n] > 1) dupes[n] = true; });
     $('teamList').innerHTML = data.teams.map(function (t, i) {
       var ms = (t.members || []).concat([{}, {}, {}]).slice(0, Math.max(3, (t.members || []).length));
       var used = data.ledger.some(function (e) { return e.team === t.id; });
       return '<div class="team-card" data-i="' + i + '">' +
         '<div class="f-row"><label>번호<input type="number" min="1" data-k="no" value="' + (t.no || '') + '"></label>' +
         '<label>팀명<input data-k="name" value="' + esc(t.name || '') + '" placeholder="미정"></label>' +
-        '<label>색<input type="color" data-k="color" value="' + esc(t.color || PALETTE[(t.no - 1) % PALETTE.length]) + '"></label></div>' +
+        '<label>색<input type="color" data-k="color" value="' + esc(t.color || R.shipOf(t).color) + '"></label></div>' +
+        '<div class="ship-pick"><img src="assets/ships/' + R.shipOf(t).id + '.webp" alt="">' +
+        '<label>탐사선<select data-k="ship">' + R.SHIPS.map(function (sh) {
+          var who = data.teams.filter(function (o) { return o !== t && R.shipOf(o).id === sh.id; }).map(function (o) { return o.no + '팀'; });
+          return '<option value="' + sh.id + '"' + (R.shipOf(t).id === sh.id ? ' selected' : '') + '>' + esc(sh.name) + (who.length ? ' — ' + who.join(',') + ' 사용 중' : '') + '</option>';
+        }).join('') + '</select></label></div>' +
         '<label>슬로건<input data-k="slogan" value="' + esc(t.slogan || '') + '"></label>' +
         ms.map(function (m, j) {
-          return '<label>' + (j === 0 ? '멘토 (2학년)' : '멘티 ' + j + ' (1학년)') + '<input data-m="' + j + '" value="' + esc(m.name || '') + '"></label>';
+          return '<label>팀원 ' + (j + 1) + '<input data-m="' + j + '" value="' + esc(m.name || '') + '"' + (m.name && dupes[m.name] ? ' class="dupe" title="다른 팀에도 있는 이름입니다"' : '') + '></label>';
         }).join('') +
+        '<button class="add-member" type="button" data-addm="' + i + '">+ 팀원 추가</button>' +
         '<button class="del" type="button" data-rm="' + i + '"' + (used ? ' disabled title="기록이 있는 팀은 삭제할 수 없습니다"' : '') + '>팀 삭제</button></div>';
-    }).join('') || '<p class="muted">아직 팀이 없습니다. 12월 8일 매칭 결과를 입력하세요.</p>';
+    }).join('') || '<p class="muted">아직 팀이 없습니다. 왼쪽에서 미리 정한 팀을 넣거나 랜덤 편성하세요.</p>';
+    var people = data.teams.reduce(function (s, t) { return s + members(t).length; }, 0);
+    $('teamCount').textContent = data.teams.length ? data.teams.length + '팀 · ' + people + '명' : '';
+    var dn = Object.keys(dupes), shipUse = {}, warn = [];
+    data.teams.forEach(function (t) { var id = R.shipOf(t).id; (shipUse[id] = shipUse[id] || []).push(t.no + '팀'); });
+    var shipDup = R.SHIPS.filter(function (sh) { return (shipUse[sh.id] || []).length > 1; }).map(function (sh) { return sh.name + '(' + shipUse[sh.id].join(', ') + ')'; });
+    if (dn.length) warn.push('두 팀 이상에 들어간 이름: ' + dn.join(', '));
+    if (shipDup.length) warn.push('같은 탐사선을 고른 팀: ' + shipDup.join(' · ') + (data.teams.length > R.SHIPS.length ? ' — 팀이 탐사선보다 많으면 겹칠 수 있어요.' : ''));
+    $('teamWarn').hidden = !warn.length;
+    $('teamWarn').innerHTML = warn.map(esc).join('<br>');
+    renderPoolInfo();
+    renderDraft();
+  }
+  function nameCounts() {
+    var c = {};
+    data.teams.forEach(function (t) { members(t).forEach(function (m) { c[m.name] = (c[m.name] || 0) + 1; }); });
+    return c;
   }
   var teamTimer;
   $('teamList').addEventListener('input', function (e) {
     var card = e.target.closest('.team-card'); if (!card) return;
     var t = data.teams[+card.dataset.i];
     if (e.target.dataset.k) t[e.target.dataset.k] = e.target.dataset.k === 'no' ? +e.target.value : e.target.value;
+    if (e.target.dataset.k === 'ship') t.color = R.shipOf(t).color;   // 탐사선을 바꾸면 팀 색도 맞춰서
     if (e.target.dataset.m !== undefined) {
       var j = +e.target.dataset.m; t.members = t.members || [];
       while (t.members.length <= j) t.members.push({ name: '', role: '' });
-      t.members[j] = { name: e.target.value.trim(), role: j === 0 ? '멘토' : '멘티' };
+      t.members[j] = { name: e.target.value.trim() };
     }
     clearTimeout(teamTimer);
-    teamTimer = setTimeout(function () { save(true); fillTeamSelect(f.team); fillTeamSelect($('lTeam'), true); syncForm(); }, 300);
+    teamTimer = setTimeout(function () {
+      save(true); fillTeamSelect(f.team); fillTeamSelect($('lTeam'), true); syncForm();
+      var people = data.teams.reduce(function (s, t) { return s + members(t).length; }, 0);
+      $('teamCount').textContent = data.teams.length + '팀 · ' + people + '명';
+      renderPoolInfo();
+    }, 300);
   });
+  $('teamList').addEventListener('change', function () { renderTeams(); });
   $('teamList').addEventListener('click', function (e) {
+    var am = e.target.closest('[data-addm]');
+    if (am) {
+      var tm = data.teams[+am.dataset.addm]; tm.members = (tm.members || []).filter(function (m) { return m.name; });
+      while (tm.members.length < 3) tm.members.push({ name: '' });
+      tm.members.push({ name: '' }); save(true); renderTeams();
+      var ins = document.querySelectorAll('.team-card[data-i="' + am.dataset.addm + '"] [data-m]');
+      if (ins.length) ins[ins.length - 1].focus();
+      return;
+    }
     var b = e.target.closest('[data-rm]'); if (!b || b.disabled) return;
     if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '정말 삭제'; return; }
     data.teams.splice(+b.dataset.rm, 1); save();
   });
-  $('addTeam').addEventListener('click', function () {
+  function newTeam(list) {
     var no = data.teams.reduce(function (m, t) { return Math.max(m, t.no || 0); }, 0) + 1;
-    data.teams.push({ id: uid('t'), no: no, name: '', slogan: '', color: PALETTE[(no - 1) % PALETTE.length], members: [{ name: '', role: '멘토' }, { name: '', role: '멘티' }, { name: '', role: '멘티' }] });
+    var ms = (list || []).map(function (p) { return { name: p.name }; });
+    while (ms.length < 3) ms.push({ name: '' });
+    // 아직 아무 팀도 고르지 않은 탐사선을 먼저 배정 (팀이 원하면 카드에서 변경)
+    var used = data.teams.map(function (o) { return R.shipOf(o).id; });
+    var ship = R.SHIPS.filter(function (sh) { return used.indexOf(sh.id) < 0; })[0] || R.SHIPS[(no - 1) % R.SHIPS.length];
+    data.teams.push({ id: uid('t'), no: no, name: '', slogan: '', ship: ship.id, color: ship.color, members: ms });
+  }
+  $('addTeam').addEventListener('click', function () { newTeam(); save(); });
+
+  /* ---------------------------- 팀 편성: 미리 정한 팀 + 랜덤 ---------------------------- */
+  var TM = window.RaceTeams, POOL_KEY = 'outlier-space-race:pool', draft = null;
+  try { $('poolText').value = localStorage.getItem(POOL_KEY) || ''; } catch (_) {}
+
+  $('addFixed').addEventListener('click', function () {
+    var res = TM.parseFixedTeams($('fixedText').value), counts = nameCounts(), skipped = [];
+    if (!res.teams.length) { toast('팀을 한 줄에 하나씩 입력하세요. 예: 도윤, 하은, 지호'); return; }
+    res.teams.forEach(function (list) {
+      var keep = list.filter(function (p) { if (counts[p.name]) { skipped.push(p.name); return false; } counts[p.name] = 1; return true; });
+      if (keep.length) newTeam(keep);
+    });
     save();
+    $('fixedText').value = '';
+    var msg = res.teams.length + '개 팀을 추가했어요.';
+    if (skipped.length) msg += ' 이미 다른 팀에 있는 ' + skipped.join(', ') + ' 님은 뺐어요.';
+    if (res.warnings.length) msg += ' (' + res.warnings.join(' ') + ')';
+    toast(msg);
+  });
+
+  function poolPeople() {
+    var res = TM.parsePeople($('poolText').value), counts = nameCounts();
+    var already = res.people.filter(function (p) { return counts[p.name]; });
+    return { people: res.people.filter(function (p) { return !counts[p.name]; }), already: already, dup: res.duplicates };
+  }
+  function renderPoolInfo() {
+    var p = poolPeople(), n = p.people.length;
+    var html = n ? '편성할 인원 <b>' + n + '명</b> → <b>' + Math.floor(n / 3) + '팀</b>' + (n % 3 ? ', ' + (n % 3) + '명 남음' : '') : '참가자 이름을 입력하세요.';
+    if (p.already.length) html += ' · 이미 팀에 있는 ' + p.already.length + '명 제외';
+    if (p.dup.length) html += ' · 중복 이름 ' + p.dup.length + '개 제외';
+    $('poolInfo').innerHTML = html;
+  }
+  $('poolText').addEventListener('input', function () {
+    try { localStorage.setItem(POOL_KEY, this.value); } catch (_) {}
+    draft = null; renderDraft(); renderPoolInfo();
+  });
+
+  function shuffleDraft() {
+    var p = poolPeople();
+    draft = TM.makeTeams(p.people, { size: 3, leftover: $('leftover').value });
+    renderDraft();
+  }
+  $('shuffle').addEventListener('click', shuffleDraft);
+  $('leftover').addEventListener('change', function () { if (draft) shuffleDraft(); });
+
+  function renderDraft() {
+    var box = $('draft');
+    if (!draft) { box.innerHTML = ''; return; }
+    var base = data.teams.reduce(function (m, t) { return Math.max(m, t.no || 0); }, 0);
+    box.innerHTML = '<div class="draft">' +
+      '<div class="draft-head"><span>미리보기 · ' + draft.teams.length + '팀</span><span class="muted">아직 저장 전</span></div>' +
+      (draft.teams.length ? '<div class="draft-grid">' + draft.teams.map(function (tm, i) {
+        return '<div class="draft-team"><b>' + (base + i + 1) + '팀</b><ul>' + tm.map(function (p) { return '<li>' + esc(p.name) + '</li>'; }).join('') + '</ul></div>';
+      }).join('') + '</div>' : '') +
+      (draft.hold.length ? '<p class="draft-hold">대기: ' + draft.hold.map(function (p) { return esc(p.name); }).join(', ') + '</p>' : '') +
+      (draft.warnings.length ? '<p class="note" style="margin:0">' + draft.warnings.map(esc).join('<br>') + '</p>' : '') +
+      '<div class="f-btns">' + (draft.teams.length ? '<button class="btn primary" type="button" id="confirmDraft">이 편성으로 확정</button>' : '') +
+      '<button class="btn" type="button" id="reshuffle">🎲 다시 섞기</button><button class="btn" type="button" id="cancelDraft">취소</button></div></div>';
+    var c = $('confirmDraft');
+    if (c) c.onclick = function () {
+      var n = draft.teams.length, hold = draft.hold.map(function (p) { return p.name; });
+      draft.teams.forEach(function (tm) { newTeam(tm); });
+      draft = null; save();
+      toast(n + '개 팀을 확정했어요.' + (hold.length ? ' 대기: ' + hold.join(', ') : ''));
+    };
+    $('reshuffle').onclick = shuffleDraft;
+    $('cancelDraft').onclick = function () { draft = null; renderDraft(); };
+  }
+
+  $('copyAnnounce').addEventListener('click', function () {
+    if (!data.teams.length) { toast('먼저 팀을 만들어 주세요'); return; }
+    copy(TM.announceText(data.teams));
+  });
+  $('clearTeams').addEventListener('click', function () {
+    var b = this, free = data.teams.filter(function (t) { return !data.ledger.some(function (e) { return e.team === t.id; }); });
+    if (!free.length) { toast('삭제할 수 있는 팀이 없어요 (모두 점수 기록이 있음)'); return; }
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = free.length + '개 팀 삭제 — 한 번 더 누르세요'; setTimeout(function () { b.classList.remove('arm'); b.textContent = '기록 없는 팀 모두 삭제 (다시 편성)'; }, 4000); return; }
+    data.teams = data.teams.filter(function (t) { return free.indexOf(t) < 0; });
+    b.classList.remove('arm'); b.textContent = '기록 없는 팀 모두 삭제 (다시 편성)';
+    save(); toast(free.length + '개 팀을 삭제했어요');
   });
 
   /* ---------------------------- render: publish ---------------------------- */

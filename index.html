@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OUTLIER SPACE RACE · 2026 학점 멸망전</title>
-<meta name="description" content="서일대학교 스마트경영학과 학생회 OUTLIER — 2026 기말고사 멘토·멘티 우주 탐사 레이스. 공부할수록 전진하고, 함께할수록 더 멀리 나아갑니다.">
+<title>학점스텔라 · OUTLIER 2026 학점 멸망전</title>
+<meta name="description" content="학점스텔라 — 서일대학교 스마트경영학과 학생회 OUTLIER의 2026 기말고사 3인 팀 우주 탐사 레이스. 공부할수록 전진하고, 함께할수록 더 멀리 나아갑니다.">
 <meta name="theme-color" content="#05060f">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
-<meta property="og:title" content="2026 학점 멸망전 : SPACE RACE">
-<meta property="og:description" content="600광년 너머, 종강을 향하여. 스마트경영학과 기말고사 멘토·멘티 우주 탐사 레이스">
+<meta property="og:title" content="학점스텔라 · 2026 학점 멸망전">
+<meta property="og:description" content="300광년 너머, 종강을 향하여. 스마트경영학과 기말고사 3인 팀 우주 탐사 레이스">
 <meta property="og:url" content="https://sanghyeon937.github.io/outlier-space-race/">
-<meta property="og:image" content="https://sanghyeon937.github.io/outlier-space-race/assets/og-image.png">
+<meta property="og:image" content="https://sanghyeon937.github.io/outlier-space-race/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,12 +33,13 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <header class="topbar">
-  <a class="brand" href="#top" aria-label="OUTLIER SPACE RACE 처음으로">
+  <a class="brand" href="#top" aria-label="학점스텔라 처음으로">
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-rocket"/></svg>
-    <span>OUTLIER</span><b>SPACE RACE</b>
+    <span>OUTLIER</span><b>학점스텔라</b>
   </a>
   <nav class="nav" aria-label="주요 메뉴">
     <a href="#race"><span class="w">탐사 </span>현황</a>
+    <a href="#hangar">탐사선</a>
     <a href="#rules">규칙</a>
     <a href="#verify">인증</a>
     <a href="#awards">시상<span class="w">·일정</span></a>
@@ -48,11 +49,12 @@
 <main id="top">
   <!-- HERO -->
   <section class="hero">
+    <img class="hero-planet" src="assets/planets/vacation.webp" alt="" aria-hidden="true" decoding="async">
     <div class="hero-copy">
-      <p class="kicker">서일대학교 스마트경영학과 학생회 OUTLIER</p>
-      <h1><span class="h1-sub">2026 학점 멸망전</span><span class="h1-main">SPACE RACE</span></h1>
-      <p class="tagline">600광년 너머, 종강을 향하여.</p>
-      <p class="lede">멘토 1명과 멘티 2명이 한 탐사선에 탑니다. 공부한 만큼 전진하고, 함께할수록 더 멀리 갑니다.</p>
+      <p class="kicker">서일대학교 스마트경영학과 학생회 OUTLIER · 2026 학점 멸망전</p>
+      <h1><span class="h1-title">학점스텔라</span><span class="h1-en">SPACE RACE TO THE VACATION PLANET</span></h1>
+      <p class="tagline">300광년 너머, 종강을 향하여.</p>
+      <p class="lede">학년 상관없이 3명이 한 탐사선에 탑니다. 공부한 만큼 전진하고, 함께할수록 더 멀리 갑니다.</p>
       <div class="hero-cta" id="heroCta"></div>
     </div>
     <aside class="status" id="apply">
@@ -113,6 +115,16 @@
     </div>
   </section>
 
+  <!-- HANGAR -->
+  <section id="hangar" class="section">
+    <div class="sec-head">
+      <p class="eyebrow">HANGAR</p>
+      <h2>탐사선 격납고</h2>
+      <p class="sec-sub">우리 팀이 탈 탐사선을 골라 <b>팀명·슬로건과 함께 오픈채팅방</b>에 알려주세요. 한 팀에 한 대, 먼저 말한 팀이 우선이에요.</p>
+    </div>
+    <ul class="hangar" id="hangarGrid"></ul>
+  </section>
+
   <!-- RULES -->
   <section id="rules" class="section">
     <div class="sec-head">
@@ -126,21 +138,21 @@
         <div><p>혼자 공부 <b>1시간</b></p><em>10점 · 1인 하루 8시간까지</em></div>
         <strong>+1<small>광년</small></strong>
       </div>
-      <div class="quick-card hot">
-        <div><p>팀 전원이 모여 공부 <b>1시간</b> <span class="chip">5배</span></p><em>50점 · 제한 없음</em></div>
-        <strong>+5<small>광년</small></strong>
-      </div>
       <div class="quick-card">
         <div><p>직접 쓴 전공 필기본 <b>1건</b></p><em>20점 · 1인 하루 2건까지</em></div>
         <strong>+2<small>광년</small></strong>
       </div>
+      <div class="quick-card hot">
+        <div><p>팀원 <b>3명 모두</b> 하루 2시간 이상 <span class="chip">팀 보너스</span></p><em>50점 · 하루 1회</em></div>
+        <strong>+5<small>광년</small></strong>
+      </div>
     </div>
 
     <ul class="basics">
-      <li><b>목적지</b><span>지구(0광년)에서 종강 행성(600광년)까지. 먼저 도착해도 계속 전진할 수 있어요.</span></li>
+      <li><b>목적지</b><span>지구(0광년)에서 종강 행성(300광년)까지. 먼저 도착해도 계속 전진할 수 있어요.</span></li>
       <li><b>갱신</b><span>매일 23:59 인증 마감, 다음 날 12:00에 탐사선 위치 공개</span></li>
       <li><b>순위</b><span>행사 종료 시점의 누적 이동 거리로 결정</span></li>
-      <li><b>공동 공부</b><span>팀원 전원이 같은 장소에 모였을 때만 인정. 같은 시간의 개인 공부와 중복 불가</span></li>
+      <li><b>팀 구성</b><span>학년 상관없이 3명이 한 팀. 각자 공부한 시간이 모두 팀의 이동 거리가 돼요.</span></li>
     </ul>
 
     <div class="tabs" role="tablist" aria-label="세부 규칙" data-tabs="rules">
@@ -158,7 +170,6 @@
           <li><span class="rl-main">팀원 전원 7일 연속 학습 인증<small>대회 기간 1회 · 3일 보너스와 중복 가능</small></span><span class="pts">+300점<small>30광년</small></span></li>
           <li><span class="rl-main">팀명·팀 슬로건 만들기<small>대회 기간 1회</small></span><span class="pts">+20점<small>2광년</small></span></li>
         </ul>
-        <p class="note">팀 공동 공부 시간도 '하루 2시간'과 연속 인증 시간에 포함됩니다.</p>
       </div>
       <div data-panel="planet" role="tabpanel" hidden>
         <ul class="rule-list">
@@ -209,8 +220,7 @@
         </ol>
         <ul class="checks">
           <li>날짜·시간이 찍히는 <b>타임스탬프 카메라</b>로 촬영해요.</li>
-          <li>식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>개인 30분 5점 · 공동 30분 25점</small></li>
-          <li>공동 공부는 <b>팀원 전원</b>이 함께 있는 게 확인되어야 해요.</li>
+          <li>식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>30분 = 5점</small></li>
           <li>필기본은 한 주제·단원을 끝까지 정리한 자료가 1건이에요. <small>쪼개서 제출 불가</small></li>
           <li>매일 <b>23:59</b>까지 올린 인증만 그날 기록으로 인정돼요.</li>
         </ul>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>관제 센터 · OUTLIER SPACE RACE 운영 도구</title>
+<title>관제 센터 · 학점스텔라 운영 도구</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
@@ -69,7 +69,7 @@
           <table class="a-table" id="standings"></table>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>팀원별 학습 시간</h3><span class="muted">개인 + 공동 공부 (선택한 활동일)</span></div>
+          <div class="panel-head"><h3>팀원별 학습 시간</h3><span class="muted">선택한 활동일 · 2시간 이상이면 초록색</span></div>
           <div id="matrix"></div>
         </div>
         <div class="panel">
@@ -97,10 +97,44 @@
 
   <!-- 팀 관리 -->
   <section class="a-tab" id="tab-teams" hidden>
-    <div class="panel">
-      <div class="panel-head"><h3>팀 구성</h3><button class="btn small primary" id="addTeam" type="button">+ 팀 추가</button></div>
-      <p class="note" style="margin-top:0">멘토 1명 · 멘티 2명이 기본입니다. 공개 데이터 파일에 이름이 포함되므로 필요하면 이니셜/닉네임을 쓰세요. 팀명·슬로건은 공개 페이지에 표시됩니다.</p>
-      <div id="teamList" class="team-list"></div>
+    <div class="a-grid">
+      <div class="a-side">
+        <div class="panel a-form">
+          <h3><span class="stepno">1</span>미리 정해둔 팀 입력</h3>
+          <p class="note" style="margin-top:0">한 줄에 한 팀, 3명을 쉼표로 구분해 적어요. 학년은 상관없어요.</p>
+          <textarea id="fixedText" rows="4" placeholder="도윤, 하은, 지호&#10;서준, 수아, 예준"></textarea>
+          <div class="f-btns"><button class="btn primary" type="button" id="addFixed">팀으로 추가</button></div>
+        </div>
+
+        <div class="panel a-form">
+          <h3><span class="stepno">2</span>나머지 인원 랜덤 편성</h3>
+          <p class="note" style="margin-top:0">한 줄에 한 명씩 적으면 <b>학년 상관없이 3명씩</b> 무작위로 팀을 짭니다. 엑셀에서 복사해 붙여넣어도 되고(학번·학년은 자동으로 무시), 이미 팀에 있는 이름은 자동으로 빠져요.</p>
+          <textarea id="poolText" rows="9" placeholder="민서&#10;건우&#10;채원&#10;지안"></textarea>
+          <p class="pool-info" id="poolInfo"></p>
+          <label>3명씩 나누고 남는 인원
+            <select id="leftover">
+              <option value="hold">대기 명단으로 두기 (모든 팀 3명 유지)</option>
+              <option value="spread">랜덤 팀에 1명씩 추가 (4명 팀)</option>
+            </select>
+          </label>
+          <div class="f-btns"><button class="btn primary" type="button" id="shuffle">🎲 랜덤 편성하기</button></div>
+          <div id="draft"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>팀 구성 <span class="muted" id="teamCount"></span></h3>
+          <div class="f-btns">
+            <button class="btn small" id="copyAnnounce" type="button">📣 매칭 발표 복사</button>
+            <button class="btn small" id="addTeam" type="button">+ 빈 팀</button>
+          </div>
+        </div>
+        <div class="f-warn" id="teamWarn" hidden></div>
+        <p class="note" style="margin-top:0">팀 카드에서 이름·팀명·슬로건을 바로 고칠 수 있어요. 공개 데이터 파일에 이름이 들어가니 필요하면 이니셜이나 닉네임을 쓰세요.</p>
+        <div id="teamList" class="team-list"></div>
+        <div class="f-btns" style="margin-top:14px"><button class="del" type="button" id="clearTeams">기록 없는 팀 모두 삭제 (다시 편성)</button></div>
+      </div>
     </div>
   </section>
 
@@ -160,6 +194,7 @@
 </defs></svg>
 
 <script src="js/engine.js"></script>
+<script src="js/teams.js"></script>
 <script src="data/race.js"></script>
 <script src="js/admin.js"></script>
 </body>

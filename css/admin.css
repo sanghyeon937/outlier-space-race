@@ -51,9 +51,25 @@ textarea { resize: vertical; line-height: 1.6; }
 .mx .ok { color: var(--good); font-weight: 700; }
 .mx .over { color: var(--danger); font-weight: 700; }
 .mx caption { text-align: left; font-weight: 700; padding: 4px 0; color: var(--text); }
-.team-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.team-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.stepno { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--accent); color: #1d0f00; font-size: 13px; font-weight: 800; vertical-align: 1px; }
+.pool-info { margin: -4px 0 0; font-size: 13px; color: var(--muted); }
+.pool-info b { color: var(--text); }
+.draft { margin-top: 4px; padding: 14px; border-radius: 14px; border: 1px dashed rgba(255, 181, 71, .5); background: rgba(255, 181, 71, .05); display: flex; flex-direction: column; gap: 10px; }
+.draft-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.draft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.draft-team { padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); font-size: 13.5px; }
+.draft-team b { display: block; font-size: 12.5px; color: var(--accent); margin-bottom: 4px; }
+.draft-team li { list-style: none; padding: 2px 0; }
+.draft-team ul { margin: 0; padding: 0; }
+.draft-hold { font-size: 13px; color: #ffd9a0; }
+.add-member { align-self: flex-start; border: 0; background: none; color: var(--accent-2); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 2px 0; }
 .team-card { border: 1px solid var(--line-2); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: rgba(0, 0, 0, .15); }
-.team-card .f-row { grid-template-columns: 70px 1fr 56px; }
+.team-card .f-row { grid-template-columns: 64px 1fr 48px; }
+.ship-pick { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: end; }
+.ship-pick img { width: 72px; height: 44px; object-fit: contain; align-self: center; }
+.team-card.dupe { border-color: rgba(255, 107, 127, .6); }
+.team-card input.dupe { border-color: var(--danger); }
 .team-card input[type="color"] { padding: 2px; height: 40px; }
 .logtext { margin: 0; white-space: pre-wrap; font-family: var(--font); font-size: 14px; line-height: 1.7; background: rgba(0, 0, 0, .3); border-radius: 12px; padding: 16px; max-height: 70vh; overflow: auto; }
 .steps { margin: 8px 0 0; padding-left: 18px; color: #c3c9ee; font-size: 13px; }

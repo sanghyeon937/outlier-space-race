@@ -21,7 +21,6 @@
   var TYPES = {
     study_solo:     { label: '개인 공부', group: '개인 활동', unit: '시간', per: 10, step: 0.5, member: true, study: true, cap: 8 },
     note:           { label: '전공 필기본 제출', group: '개인 활동', unit: '건', per: 20, step: 1, member: true, cap: 2 },
-    study_team:     { label: '팀 공동 공부', group: '팀 활동', unit: '시간', per: 50, step: 0.5, study: true },
     daily2h:        { label: '팀원 전원 하루 2시간 이상 공부', group: '팀 보너스', per: 50, once: 'day' },
     meal:           { label: '팀원 전원 함께 밥 먹기', group: '팀 보너스', per: 100, once: 'event', log: '팀 전원 우주식 식사 완료' },
     teamname:       { label: '팀명 및 팀 슬로건 제작', group: '팀 보너스', per: 20, once: 'event', log: '탐사선 명명식 완료' },
@@ -40,29 +39,50 @@
     bh_fail:        { label: '블랙홀 탈출 실패 (5광년 차감)', group: '블랙홀', per: -50, once: 'event', secret: true, log: '블랙홀 탈출 실패 — 5광년 잃고 강제 탈출' }
   };
 
+  /* 탐사 구역 (300광년 항로, 25광년 간격) — img: assets/planets/*.webp */
   var ZONES = [
-    { d: 0,   en: 'EARTH',            ko: '지구',           desc: '지구 출발' },
-    { d: 50,  en: 'LUNAR BASE',       ko: '달 탐사 기지',   desc: '달 탐사 기지' },
-    { d: 100, en: 'CAFFEINE PLANET',  ko: '카페인 행성',    desc: '카페인 행성' },
-    { d: 150, en: 'ASTEROID BELT',    ko: '소행성 지대',    desc: '소행성 지대' },
-    { d: 200, en: 'KNOWLEDGE PLANET', ko: '지식의 행성',    desc: '지식의 행성' },
-    { d: 250, en: 'WORMHOLE ZONE',    ko: '웜홀 지대',      desc: '웜홀 지대' },
-    { d: 300, en: 'OUTLIER STATION',  ko: '중간 우주정거장', desc: '중간 우주정거장' },
-    { d: 350, en: 'BLACK HOLE',       ko: '블랙홀',         desc: '미확인 위험 구역', secret: true },
-    { d: 400, en: 'GUARDIAN PLANET',  ko: '학점 수호 행성', desc: '학점 수호 행성' },
-    { d: 450, en: 'UNKNOWN GALAXY',   ko: '미지의 은하',    desc: '미지의 은하' },
-    { d: 500, en: 'A+ PLANET',        ko: 'A+ 행성',        desc: 'A+ 행성' },
-    { d: 550, en: 'FINAL NEBULA',     ko: '최후의 성운',    desc: '최후의 성운' },
-    { d: 600, en: 'VACATION PLANET',  ko: '종강 행성',      desc: '최종 목적지' }
+    { d: 0,   en: 'EARTH',            ko: '지구',           desc: '지구 출발',      img: 'earth' },
+    { d: 25,  en: 'LUNAR BASE',       ko: '달 탐사 기지',   desc: '달 탐사 기지',   img: 'moon' },
+    { d: 50,  en: 'CAFFEINE PLANET',  ko: '카페인 행성',    desc: '카페인 행성',    img: 'caffeine' },
+    { d: 75,  en: 'ASTEROID BELT',    ko: '소행성 지대',    desc: '소행성 지대',    img: 'asteroid', wide: true },
+    { d: 100, en: 'KNOWLEDGE PLANET', ko: '지식의 행성',    desc: '지식의 행성',    img: 'knowledge' },
+    { d: 125, en: 'WORMHOLE ZONE',    ko: '웜홀 지대',      desc: '웜홀 지대',      img: 'wormhole', wide: true },
+    { d: 150, en: 'OUTLIER STATION',  ko: '중간 우주정거장', desc: '중간 우주정거장', img: 'station', wide: true },
+    { d: 175, en: 'BLACK HOLE',       ko: '블랙홀',         desc: '미확인 위험 구역', img: 'blackhole', wide: true, secret: true },
+    { d: 200, en: 'GUARDIAN PLANET',  ko: '학점 수호 행성', desc: '학점 수호 행성', img: 'guardian', wide: true },
+    { d: 225, en: 'UNKNOWN GALAXY',   ko: '미지의 은하',    desc: '미지의 은하',    img: 'galaxy', wide: true },
+    { d: 250, en: 'A+ PLANET',        ko: 'A+ 행성',        desc: 'A+ 행성',        img: 'aplus' },
+    { d: 275, en: 'FINAL NEBULA',     ko: '최후의 성운',    desc: '최후의 성운',    img: 'nebula', wide: true },
+    { d: 300, en: 'VACATION PLANET',  ko: '종강 행성',      desc: '최종 목적지',    img: 'vacation' }
   ];
 
+  /* 팀이 고르는 탐사선 — img: assets/ships/*.webp (모두 오른쪽을 향함), color: 팀 기본 색 */
+  var SHIPS = [
+    { id: 'thunder', name: '썬더볼트',     color: '#ffe066', desc: '번개처럼 빠른 노란 전투기' },
+    { id: 'blue',    name: '블루 버블',    color: '#4dabf7', desc: '동글동글 하늘색 탐사정' },
+    { id: 'pink',    name: '핑크 버블',    color: '#ff8cc6', desc: '귀여움으로 무장한 분홍 탐사정' },
+    { id: 'retro',   name: '레트로 로켓',  color: '#3ccf91', desc: '창문 셋 달린 클래식 로켓' },
+    { id: 'phantom', name: '레드 팬텀',    color: '#ff4d6d', desc: '검붉은 스텔스 전투기' },
+    { id: 'cruiser', name: '스타 크루저',  color: '#5ee7ff', desc: '고리 엔진을 단 은빛 순양함' },
+    { id: 'smile',   name: '스마일 포드',  color: '#ffa94d', desc: '웃는 얼굴의 주황 탐사정' },
+    { id: 'scanner', name: '딥 스캐너',    color: '#b197fc', desc: '안테나로 우주를 훑는 정찰선' },
+    { id: 'cargo',   name: '헤비 카고',    color: '#ff6b35', desc: '필기본을 가득 실은 화물선' },
+    { id: 'stinger', name: '보이드 스팅어', color: '#da77f2', desc: '보랏빛 외계 생체선' }
+  ];
+  function shipOf(team) {
+    if (!team) return SHIPS[0];
+    for (var i = 0; i < SHIPS.length; i++) if (SHIPS[i].id === team.ship) return SHIPS[i];
+    return SHIPS[((team.no || 1) - 1) % SHIPS.length];
+  }
+
+
   var DEFAULT_CONFIG = {
-    season: '2026 학점 멸망전 : SPACE RACE',
+    season: '학점스텔라 · 2026 학점 멸망전',
     startDate: '2026-12-09',  // DAY 01 활동일
     days: 10,                 // 12/9 ~ 12/18
-    goal: 600,                // 종강 행성
+    goal: 300,                // 종강 행성
     pointsPerLy: 10,
-    blackhole: { at: 350, escapePoints: 50, hours: 48 },
+    blackhole: { at: 175, escapePoints: 50, hours: 48 },
     schedule: {
       recruitStart: '2026-12-04', recruitEnd: '2026-12-07',
       matching: '2026-12-08', finalReview: '2026-12-19', results: '2026-12-21'
@@ -164,7 +184,7 @@
     var running = {}, study = {}, cats = {};
     teams.forEach(function (t) {
       running[t.id] = 0; study[t.id] = [];
-      cats[t.id] = { soloH: 0, teamH: 0, notes: 0, bonus: 0, pvp: 0, penalty: 0, other: 0 };
+      cats[t.id] = { soloH: 0, notes: 0, bonus: 0, pvp: 0, penalty: 0, other: 0 };
     });
     var goalReachedBy = null;
 
@@ -178,7 +198,6 @@
           gained += p;
           if (ty.study) studyPts += p;
           if (e.type === 'study_solo') c.soloH += +e.qty || 0;
-          else if (e.type === 'study_team') c.teamH += +e.qty || 0;
           else if (e.type === 'note') c.notes += +e.qty || 1;
           else if (e.type === 'pvp') c.pvp += p;
           else if (e.type.indexOf('penalty') === 0) c.penalty += p;
@@ -335,7 +354,7 @@
     var s = model.snapshots[day], cfg = model.config;
     if (!s) return '';
     var medals = ['🥇', '🥈', '🥉'];
-    var lines = ['🚀 OUTLIER SPACE RACE', '', 'DAY ' + pad2(day) + ' — 우주 탐사 항해 일지', ''];
+    var lines = ['🚀 학점스텔라 — OUTLIER SPACE RACE', '', 'DAY ' + pad2(day) + ' — 우주 탐사 항해 일지', ''];
     s.rows.forEach(function (r) {
       var m = r.rank <= 3 ? medals[r.rank - 1] : r.rank + '위';
       lines.push(m + ' ' + teamFull(r.team) + ': ' + fmtLy(r.ly) + '광년' + (r.bh === 'trapped' ? ' 🕳️' : ''));
@@ -360,7 +379,7 @@
   function parseISO(s) { var p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
 
   root.Race = {
-    TYPES: TYPES, ZONES: ZONES, DEFAULT_CONFIG: DEFAULT_CONFIG,
+    TYPES: TYPES, ZONES: ZONES, SHIPS: SHIPS, shipOf: shipOf, DEFAULT_CONFIG: DEFAULT_CONFIG,
     normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints,
     dailyLogText: dailyLogText, teamLabel: teamLabel, teamFull: teamFull,
     fmtLy: fmtLy, fmtPts: fmtPts, fmtDate: fmtDate, dayDate: dayDate, parseISO: parseISO, pad2: pad2, round1: round1

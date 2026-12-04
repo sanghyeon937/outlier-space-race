@@ -8,7 +8,7 @@ window.RACE_DATA = {
   "config": {
     "startDate": "2026-12-09",
     "days": 10,
-    "goal": 600,
+    "goal": 300,
     "links": { "instagram": "seoil_smartbusiness", "openChat": "", "site": "https://sanghyeon937.github.io/outlier-space-race/" }
   },
   "teams": [],

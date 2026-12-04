@@ -1,5 +1,6 @@
 /* 관제 센터 (운영 도구) */
 body.admin { font-size: 14px; }
+.admin .topbar { padding-inline: max(var(--gutter), calc((100% - 1280px) / 2)); }   /* 운영 도구 본문 폭(1280px)에 맞춤 */
 .a-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .a-banner { max-width: 1280px; margin: 12px auto 0; padding: 10px 14px; border-radius: 12px; background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .35); color: #ffd9a0; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .a-banner, .a-tabs, .a-main { width: calc(100% - 2 * var(--gutter)); }

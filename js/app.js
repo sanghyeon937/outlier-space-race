@@ -58,12 +58,21 @@
    *    팀마다 세로 기둥을 하나씩 줘서 우주선끼리 겹치지 않게 한다 */
   function layout() {
     var w = Math.max(280, Math.round(mapBox.clientWidth || 0)), n = Math.max(model.teams.length, 1);
-    if (w >= 700) return { vertical: false, W: w, L: 36, R: 48, top: 130, laneH: 60, bottom: 32, pl: 38, zz: 9, sw: 66, sh: 40 };
-    var steps = scaleMax / 25, step = 46;
-    var laneL = Math.min(150, Math.round(w * (n > 6 ? .36 : .4))), laneR = w - 8, laneW = (laneR - laneL) / n;
-    var sw = Math.min(48, laneW * .92 / .62);           // 위를 향하게 돌리면 가로폭 = sh
-    return { vertical: true, W: w, top: 52, bottom: 40, len: steps * step, step: step,
-      planetX: 24, pl: 28, labelX: 46, laneL: laneL, laneR: laneR, laneW: laneW, sw: sw, sh: sw * .62,
+    if (w >= 700) {
+      // 가로형: 행성 크기는 구역 사이 간격에 비례 (좁은 태블릿에서 서로 겹치지 않게)
+      var L = 36, Rr = 48, gap = (w - L - Rr) / (scaleMax / 25);
+      var pl = Math.max(24, Math.min(44, gap * .6)), zz = Math.round(pl * .24), big = w >= 900;
+      return { vertical: false, W: w, L: L, R: Rr, bottom: 32, pl: pl, zz: zz, wideK: gap >= 80 ? 1.5 : 1.3,
+        py0: 46 + zz + pl * .725,                                   // 이름 두 줄 아래, 지그재그 행성의 기준선
+        top: Math.round(46 + 2 * zz + pl * 1.45 + 12),              // 레인이 시작되는 높이
+        laneH: n > 7 ? 50 : (big ? 60 : 54), sw: big ? 66 : 56, sh: big ? 40 : 34 };
+    }
+    // 세로형: 화면이 넉넉하면(큰 폰·작은 태블릿) 행성과 글자를 조금 키운다
+    var roomy = w >= 520, steps = scaleMax / 25, step = roomy ? 52 : 46;
+    var laneL = Math.min(roomy ? 200 : 150, Math.round(w * (n > 6 ? .36 : .4))), laneR = w - 8, laneW = (laneR - laneL) / n;
+    var sw = Math.min(roomy ? 58 : 48, laneW * .92 / .62);           // 위를 향하게 돌리면 가로폭 = sh
+    return { vertical: true, roomy: roomy, W: w, top: roomy ? 58 : 52, bottom: 40, len: steps * step, step: step,
+      planetX: roomy ? 32 : 24, pl: roomy ? 36 : 28, labelX: roomy ? 62 : 46, laneL: laneL, laneR: laneR, laneW: laneW, sw: sw, sh: sw * .62,
       crowded: laneW < 40 };   // 팀이 많아 기둥이 좁을 때: 숫자 엇갈림 + 팀 번호만
   }
   function X(ly) { return M.L + Math.max(0, Math.min(ly, scaleMax)) / scaleMax * (M.W - M.L - M.R); }
@@ -81,12 +90,12 @@
   }
   function vlabel(g, y, z, name) {   // 세로형: 행성 오른쪽에 이름 + 거리
     el('text', { x: M.labelX, y: y - 1, class: 'z-ko' }, g).textContent = name;
-    el('text', { x: M.labelX, y: y + 13, class: 'z-d' }, g).textContent = z.d + '광년';
+    el('text', { x: M.labelX, y: y + (M.roomy ? 15 : 13), class: 'z-d' }, g).textContent = z.d + '광년';
   }
 
   function planetImg(g, z, x, y, scale) {
     var goal = z.d === cfg.goal;
-    var h = M.pl * (goal ? 1.45 : 1) * (scale || 1), w = h * (z.wide ? (M.vertical ? 1.35 : 1.5) : 1);
+    var h = M.pl * (goal ? 1.45 : 1) * (scale || 1), w = h * (z.wide ? (M.vertical ? 1.35 : M.wideK) : 1);
     return el('image', { href: 'assets/planets/' + z.img + '.webp', x: x - w / 2, y: y - h / 2, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' }, g);
   }
 
@@ -96,6 +105,7 @@
     var H = V ? M.top + M.len + M.bottom : M.top + n * M.laneH + M.bottom;
     mapEl.setAttribute('viewBox', '0 0 ' + M.W + ' ' + H);
     mapEl.classList.toggle('vertical', V);
+    mapEl.classList.toggle('roomy', !!M.roomy);
     mapEl.innerHTML = ''; ships = {}; secretNodes = []; secretState = null;
     var defs = el('defs', {}, mapEl);
     defs.innerHTML =
@@ -106,7 +116,7 @@
       }).join('');
 
     // 구역 (행성 이미지)
-    var zg = el('g', {}, mapEl), lastI = model.zones.length - 1, py0 = M.top - 44;
+    var zg = el('g', {}, mapEl), lastI = model.zones.length - 1, py0 = M.py0;
     model.zones.forEach(function (z, i) {
       var goal = z.d === cfg.goal, x, y;
       if (V) {
@@ -466,7 +476,7 @@
     if (chat && (phase === 'matching' || phase === 'race')) h += '<a class="btn primary" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 오픈채팅방 ' + (phase === 'race' ? '인증하러 가기' : '입장') + '</a>';
     if (!racing) {   // 레이스가 시작되면 현황이 바로 아래에 있으므로 이동 버튼은 생략
       h += '<a class="btn' + (h ? '' : ' primary') + '" href="#rules">규칙 보기</a>';
-      h += '<a class="btn" href="#race">탐사 지도</a>';
+      h += '<a class="btn opt" href="#race">탐사 지도</a>';
     }
     $('heroCta').innerHTML = h;
 
@@ -499,7 +509,9 @@
       return '<li class="hangar-card' + (crew.length ? ' taken' : '') + '" style="--c:' + sh.color + '">' +
         '<div class="hangar-img"><img src="assets/ships/' + sh.id + '.webp" alt="" loading="lazy" decoding="async"></div>' +
         '<b>' + esc(sh.name) + '</b><span>' + esc(sh.desc) + '</span>' +
-        (crew.length ? '<em>' + crew.map(function (t) { return esc(R.teamFull(t)); }).join(', ') + ' 탑승</em>' : '<em class="free">탑승 가능</em>') +
+        (crew.length ? '<em title="' + crew.map(function (t) { return esc(R.teamFull(t)); }).join(', ') + '">' + crew.map(function (t) {
+          return esc(R.teamLabel(t)) + (t.name ? '<span class="full"> ' + esc(t.name) + '</span>' : '');
+        }).join(', ') + ' 탑승</em>' : '<em class="free">탑승 가능</em>') +
         '</li>';
     }).join('');
   })();

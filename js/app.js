@@ -56,8 +56,9 @@
     var w = Math.max(280, Math.round(mapBox.clientWidth || 0));
     // pl: 행성 크기, sw/sh: 우주선 이미지 상자 크기
     return w < 700
-      ? { compact: true, W: w, L: 30, R: 30, top: 62, laneH: 48, bottom: 28, pl: 21, sw: 46, sh: 30 }
-      : { compact: false, W: w, L: 46, R: 60, top: 116, laneH: 60, bottom: 32, pl: 40, sw: 66, sh: 40 };
+    // zz: 행성을 위아래로 번갈아 놓는 간격 (가로 위치는 광년 그대로, 겹치지 않게 지그재그)
+      ? { compact: true, W: w, L: 24, R: 26, top: 74, laneH: 48, bottom: 28, pl: 19, zz: 7, sw: 46, sh: 30 }
+      : { compact: false, W: w, L: 36, R: 48, top: 130, laneH: 60, bottom: 32, pl: 38, zz: 9, sw: 66, sh: 40 };
   }
   function X(ly) { return M.L + Math.max(0, Math.min(ly, scaleMax)) / scaleMax * (M.W - M.L - M.R); }
   function el(tag, attrs, parent) {
@@ -92,9 +93,10 @@
       }).join('');
 
     // 구역 (행성 이미지)
-    var zg = el('g', {}, mapEl), py = M.top - (M.compact ? 24 : 38), lastI = model.zones.length - 1;
+    var zg = el('g', {}, mapEl), py0 = M.top - (M.compact ? 28 : 44), lastI = model.zones.length - 1;
     model.zones.forEach(function (z, i) {
       var x = X(z.d), goal = z.d === cfg.goal, major = z.d % 50 === 0;
+      var py = goal ? py0 : py0 + (i % 2 ? M.zz : -M.zz);
       if (!M.compact || major) {
         el('line', { x1: x, x2: x, y1: M.top - 4, y2: H - M.bottom + 4, class: 'zline' + (goal ? ' goal' : '') }, zg);
         el('text', { x: x, y: H - 10, 'text-anchor': 'middle', class: 'z-d' }, zg).textContent = z.d;

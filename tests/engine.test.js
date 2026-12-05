@@ -54,6 +54,33 @@ test('기본 설정 · 구역 · 탐사선', () => {
   assert.strictEqual(R.shipOf({ no: 3 }).id, R.SHIPS[2].id); assert.strictEqual(R.shipOf({ no: 1, ship: 'pink' }).id, 'pink'); assert.strictEqual(R.shipOf({ no: 12 }).id, R.SHIPS[1].id);
 });
 
+test('행성 지도: 모든 행성에 그림 · 순서대로 · 종강 행성 = 목적지 · 블랙홀 위치', () => {
+  const fs = require('fs'), path = require('path');
+  let prev = -1;
+  R.ZONES.forEach(z => {
+    assert(z.img, z.ko + ': 행성 그림(img)이 없습니다');
+    assert(fs.existsSync(path.join(__dirname, '..', 'assets/planets', z.img + '.webp')), z.ko + ': assets/planets/' + z.img + '.webp 없음');
+    assert(z.d > prev, '행성은 거리순이어야 합니다: ' + z.ko); prev = z.d;
+  });
+  assert.strictEqual(R.DEFAULT_CONFIG.goal, R.ZONES[R.ZONES.length - 1].d);
+  assert.strictEqual(R.DEFAULT_CONFIG.blackhole.at, R.ZONES.find(z => z.en === 'BLACK HOLE').d);
+});
+
+test('race.js·옛 작업본이 지도와 규칙을 덮어쓰지 못한다 (12/6 행성 사라짐 재발 방지)', () => {
+  // 12/6에 실제로 게시됐던 모양: 600광년 지도, 그림 없는 행성 목록, 블랙홀 350
+  const oldZones = R.ZONES.map((z, i) => ({ d: i * 50, en: z.en, ko: z.ko, desc: z.desc }));
+  const stale = { config: { goal: 600, pointsPerLy: 5, blackhole: { at: 350, escapePoints: 10, hours: 1 }, startTime: '12:00' }, zones: oldZones,
+    teams: T, ledger: [e(1, 'a', 'study_solo', { member: 'x', qty: 3 })] };
+  const n = R.normalize(plain(stale));
+  assert.strictEqual(n.config.goal, 300); assert.strictEqual(n.config.pointsPerLy, 10);
+  assert.deepStrictEqual(plain(n.config.blackhole), { at: 175, escapePoints: 50, hours: 48 });
+  assert.deepStrictEqual(plain(n.zones), plain(R.ZONES));
+  const m = R.compute(stale);
+  assert(m.zones.every(z => z.img), '모든 행성에 그림');
+  assert.strictEqual(m.snapshots[1].rows.find(r => r.id === 'a').ly, 3);   // 30점 = 3광년 (10점 = 1광년 고정)
+  assert.strictEqual(n.config.startTime, '12:00');                         // 운영 설정은 그대로
+});
+
 test('공식 규칙 점수: 필기본 20 · 밥 200 · 매일 인증 350 · PVP ±50', () => {
   assert.strictEqual(R.entryPoints({ type: 'note', qty: 1 }), 20);
   assert.strictEqual(R.entryPoints({ type: 'meal' }), 200); assert.strictEqual(R.entryPoints({ type: 'streak_all' }), 350);

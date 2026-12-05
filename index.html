@@ -84,7 +84,7 @@
     </div>
 
     <div class="demo-banner" id="demoBanner" hidden>
-      DEMO 데이터로 미리보는 중입니다. <a href="./">공식 현황 보기</a>
+      <span id="demoText">DEMO 데이터로 미리보는 중입니다.</span> <a href="./">공식 현황 보기</a>
     </div>
 
     <div class="map-card">
@@ -294,15 +294,19 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-<script src="js/engine.js?v=6"></script>
+<script src="js/engine.js?v=7"></script>
 <script>
-  /* ?demo 로 데모 데이터 미리보기, 그 외에는 공식 데이터 */
+  /* ?demo 로 데모 데이터, ?preview 로 운영 도구 작업본(게시 전) 미리보기, 그 외에는 공식 데이터 */
   (function () {
-    var demo = /[?&]demo\b/.test(location.search);
-    document.write('<script src="data/' + (demo ? 'demo' : 'race') + '.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>');
+    var demo = /[?&]demo\b/.test(location.search), preview = null;
+    if (/[?&]preview\b/.test(location.search)) {
+      try { preview = JSON.parse(localStorage.getItem('outlier-space-race:draft') || 'null'); } catch (e) { preview = null; }
+    }
+    if (preview && preview.data) { window.RACE_DATA = preview.data; window.RACE_PREVIEW = true; }
+    else document.write('<script src="data/' + (demo ? 'demo' : 'race') + '.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>');
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=10" defer></script>
+<script src="js/app.js?v=11" defer></script>
 </body>
 </html>

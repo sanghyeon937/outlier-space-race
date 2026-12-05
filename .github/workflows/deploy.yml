@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: 공개할 파일만 모으기
@@ -49,5 +49,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # GitHub Pages가 가끔 "Deployment failed, try again later"로 실패한다(12/5 실제 발생).
+      # 데이터 문제가 아니므로 30초 쉬고 한 번 더 시도한다.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: 배포 다시 시도 전 잠시 대기
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        name: 배포 다시 시도
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5

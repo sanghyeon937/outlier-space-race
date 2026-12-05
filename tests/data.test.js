@@ -14,6 +14,13 @@ const { load, read, plain, test } = require('./helpers');
     assert.deepStrictEqual(plain(r.errors), [], r.errors.join('\n'));
     if (r.warnings.length) console.log('    (참고 경고 ' + r.warnings.length + '건)\n      - ' + r.warnings.slice(0, 10).join('\n      - '));
   });
+  test(file + ': 공개 지도에 행성 13곳이 그림과 함께 나온다', () => {
+    const fs = require('fs'), path = require('path');
+    const ctx = load(['js/engine.js', file]), m = ctx.Race.compute(ctx.RACE_DATA);
+    assert.strictEqual(m.zones.length, 13);
+    assert.strictEqual(m.config.goal, m.zones[m.zones.length - 1].d, '목적지와 종강 행성 위치가 다릅니다');
+    m.zones.forEach(z => assert(z.img && fs.existsSync(path.join(__dirname, '..', 'assets/planets', z.img + '.webp')), z.ko + ' 그림 없음'));
+  });
   test(file + ': 날짜별 순위 계산', () => {
     const ctx = load(['js/engine.js', file]), m = ctx.Race.compute(ctx.RACE_DATA);
     assert.strictEqual(m.snapshots.length, m.maxDay + 1);

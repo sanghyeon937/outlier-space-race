@@ -3,17 +3,17 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T15:26:24.732Z",
+  "updatedAt": "2026-12-05T15:34:04.055Z",
   "publishedThrough": 0,
   "config": {
     "season": "2026 학점 멸망전 : SPACE RACE",
     "startDate": "2026-12-06",
     "startTime": "12:00",
     "days": 10,
-    "goal": 600,
+    "goal": 300,
     "pointsPerLy": 10,
     "blackhole": {
-      "at": 350,
+      "at": 175,
       "escapePoints": 50,
       "hours": 48
     },
@@ -43,87 +43,6 @@ window.RACE_DATA = {
     },
     "scheduleRev": 2
   },
-  "zones": [
-    {
-      "d": 0,
-      "en": "EARTH",
-      "ko": "지구",
-      "desc": "지구 출발"
-    },
-    {
-      "d": 50,
-      "en": "LUNAR BASE",
-      "ko": "달 탐사 기지",
-      "desc": "달 탐사 기지"
-    },
-    {
-      "d": 100,
-      "en": "CAFFEINE PLANET",
-      "ko": "카페인 행성",
-      "desc": "카페인 행성"
-    },
-    {
-      "d": 150,
-      "en": "ASTEROID BELT",
-      "ko": "소행성 지대",
-      "desc": "소행성 지대"
-    },
-    {
-      "d": 200,
-      "en": "KNOWLEDGE PLANET",
-      "ko": "지식의 행성",
-      "desc": "지식의 행성"
-    },
-    {
-      "d": 250,
-      "en": "WORMHOLE ZONE",
-      "ko": "웜홀 지대",
-      "desc": "웜홀 지대"
-    },
-    {
-      "d": 300,
-      "en": "OUTLIER STATION",
-      "ko": "중간 우주정거장",
-      "desc": "중간 우주정거장"
-    },
-    {
-      "d": 350,
-      "en": "BLACK HOLE",
-      "ko": "블랙홀",
-      "desc": "미확인 위험 구역",
-      "secret": true
-    },
-    {
-      "d": 400,
-      "en": "GUARDIAN PLANET",
-      "ko": "학점 수호 행성",
-      "desc": "학점 수호 행성"
-    },
-    {
-      "d": 450,
-      "en": "UNKNOWN GALAXY",
-      "ko": "미지의 은하",
-      "desc": "미지의 은하"
-    },
-    {
-      "d": 500,
-      "en": "A+ PLANET",
-      "ko": "A+ 행성",
-      "desc": "A+ 행성"
-    },
-    {
-      "d": 550,
-      "en": "FINAL NEBULA",
-      "ko": "최후의 성운",
-      "desc": "최후의 성운"
-    },
-    {
-      "d": 600,
-      "en": "VACATION PLANET",
-      "ko": "종강 행성",
-      "desc": "최종 목적지"
-    }
-  ],
   "teams": [
     {
       "id": "tmxa93dspkjdj",

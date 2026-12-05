@@ -42,7 +42,7 @@
   };
 
   /* 탐사 구역 (300광년 항로, 25광년 간격) — img: assets/planets/*.webp */
-  var ZONES = [
+  var ZONES = [   // d 오름차순 · 모든 행성에 img 필수 (자동 검사가 그림 파일까지 확인)
     { d: 0,   en: 'EARTH',            ko: '지구',           desc: '지구 출발',      img: 'earth' },
     { d: 25,  en: 'LUNAR BASE',       ko: '달 탐사 기지',   desc: '달 탐사 기지',   img: 'moon' },
     { d: 50,  en: 'CAFFEINE PLANET',  ko: '카페인 행성',    desc: '카페인 행성',    img: 'caffeine' },
@@ -83,7 +83,7 @@
     startDate: '2026-12-06',  // DAY 01 활동일
     startTime: '12:00',       // DAY 01 출발 시각 (KST). 이 시각부터 레이스 시작
     days: 10,                 // 12/9 ~ 12/18
-    goal: 300,                // 종강 행성
+    goal: 300,                // 종강 행성 — ZONES 마지막 행성 위치와 같아야 한다 (아래 FIXED 참고)
     pointsPerLy: 10,
     blackhole: { at: 175, escapePoints: 50, hours: 48 },
     schedule: {
@@ -95,6 +95,14 @@
     // 최종 시상: 비워 두면 최종 순위로 자동 결정. 운영 도구 [결과·정산] 탭에서 직접 지정하거나 발표를 보류할 수 있다
     awards: { first: [], second: [], bestNote: null, hold: false }
   };
+
+  /* 게임 규칙(항로 길이·블랙홀·점수→광년 환산)과 행성 지도(ZONES)는 코드에 고정한다.
+   * race.js나 브라우저에 남은 오래된 작업본에 다른 값이 들어 있어도 무시한다.
+   * (2026-12-06: 옛 작업본의 600광년 지도·그림 없는 행성 목록이 게시돼 사이트에서 행성이 사라진 일이 있었다)
+   * 규칙을 바꾸려면 이 파일의 ZONES·DEFAULT_CONFIG를 고치고 자동 검사를 통과시켜야 한다. */
+  var FIXED = ['goal', 'pointsPerLy', 'blackhole'];
+  DEFAULT_CONFIG.goal = ZONES[ZONES.length - 1].d;
+  DEFAULT_CONFIG.blackhole.at = ZONES.filter(function (z) { return z.en === 'BLACK HOLE'; })[0].d;
 
   /* ------------------------------ utils ------------------------------ */
   function round1(n) { return Math.round(n * 10) / 10; }
@@ -118,12 +126,13 @@
   function normalize(data) {
     data = data || {};
     var cfg = merge(DEFAULT_CONFIG, data.config || {});
+    FIXED.forEach(function (k) { cfg[k] = JSON.parse(JSON.stringify(DEFAULT_CONFIG[k])); });
     return {
       version: data.version || 1,
       updatedAt: data.updatedAt || null,
       publishedThrough: (data.publishedThrough === 0 || data.publishedThrough) ? +data.publishedThrough : null,
       config: cfg,
-      zones: (data.zones && data.zones.length ? data.zones : ZONES).slice().sort(function (a, b) { return a.d - b.d; }),
+      zones: JSON.parse(JSON.stringify(ZONES)),   // 항상 코드의 행성 지도 (data.zones는 무시)
       teams: (data.teams || []).slice().sort(function (a, b) { return (a.no || 0) - (b.no || 0); }),
       ledger: (data.ledger || []).slice(),
       notes: data.notes || {}

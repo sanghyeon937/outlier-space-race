@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
-<link rel="stylesheet" href="css/admin.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/admin.css?v=11">
 </head>
 <body class="admin">
 <header class="topbar">
@@ -239,7 +239,7 @@
         <label>DAY 01 날짜<input type="date" id="sStart"></label>
         <label>출발 시각<input type="time" id="sTime" step="60"></label>
         <label>활동 일수<input type="number" id="sDays" min="1" max="30"></label>
-        <label>목적지 (광년)<input type="number" id="sGoal" min="50" step="50"></label>
+        <label>목적지 <small class="muted">(행성 지도에 고정)</small><input id="sGoal" readonly tabindex="-1" title="행성 지도와 함께 코드(js/engine.js)에 고정된 값이에요"></label>
       </div>
       <label>학생회 인스타그램 계정 <small class="muted">(DM 신청 버튼에 연결, @ 없이)</small><input id="sInsta" placeholder="예: seoil_smart_outlier"></label>
       <label>공식 오픈채팅방 URL<input id="sChat" placeholder="https://open.kakao.com/o/..."></label>
@@ -261,10 +261,10 @@
 <dialog class="a-dialog" id="aDialog" aria-labelledby="aDialogTitle"><div id="aDialogBody"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=10"></script>
-<script src="js/ops.js?v=10"></script>
-<script src="js/teams.js?v=10"></script>
+<script src="js/engine.js?v=11"></script>
+<script src="js/ops.js?v=11"></script>
+<script src="js/teams.js?v=11"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="js/admin.js?v=10"></script>
+<script src="js/admin.js?v=11"></script>
 </body>
 </html>

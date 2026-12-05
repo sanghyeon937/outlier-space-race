@@ -18,6 +18,7 @@
   var hasTeams = model.teams.length > 0;
 
   if (window.RACE_DEMO) $('demoBanner').hidden = false;
+  if (window.RACE_PREVIEW) { $('demoBanner').hidden = false; $('demoText').textContent = '👀 미리보기 — 운영 도구 작업본(아직 게시 전)으로 보는 중입니다.'; }
 
   /* ============================== stars ============================== */
   (function stars() {

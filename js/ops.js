@@ -14,7 +14,11 @@
   /* ============================ 1) race.js ============================ */
   var HEADER = '/* OUTLIER SPACE RACE — 공식 데이터\n' +
     ' * 이 파일은 운영 도구(admin.html)의 [바로 게시] 또는 [race.js 내보내기]로 만듭니다. 직접 고치지 마세요.\n */\n';
-  function toRaceJs(data) { return HEADER + 'window.RACE_DATA = ' + JSON.stringify(data, null, 2) + ';\n'; }
+  // race.js에는 운영 데이터만 쓴다. 행성 지도(zones)는 코드(engine.js)에 있으므로 빼서, 옛 지도가 다시 실리지 않게 한다
+  function toRaceJs(data) {
+    var out = clone(data || {}); delete out.zones;
+    return HEADER + 'window.RACE_DATA = ' + JSON.stringify(out, null, 2) + ';\n';
+  }
   function parseRaceJs(text) {
     text = String(text == null ? '' : text);
     var s = text.indexOf('{'), e = text.lastIndexOf('}');
@@ -77,6 +81,42 @@
     if (d.notes) out.push('운영진 코멘트');
     if (d.config) out.push('대회 설정');
     return out.join(' · ');
+  }
+
+  /* 게시 전 확인용: 사이트(게시본)와 비교해 바뀌는 대회 설정 항목 — 실수로 옛 설정이 실리는 것을 알아채게 */
+  var CFG_LABEL = {
+    season: '대회 이름', startDate: 'DAY 01 날짜', startTime: '출발 시각', days: '활동 일수', scheduleRev: '',
+    'schedule.recruitStart': '모집 시작일', 'schedule.recruitEnd': '모집 마감일', 'schedule.matching': '팀 매칭일',
+    'schedule.finalReview': '최종 검수일', 'schedule.results': '결과 발표일',
+    'links.instagram': '인스타그램 계정', 'links.apply': '신청 링크', 'links.openChat': '오픈채팅방 주소', 'links.site': '사이트 주소',
+    'prizes.first': '우승 상금', 'prizes.second': '준우승 상금', 'prizes.bestNote': '우수 필기본 상금',
+    'awards.first': '종합 우승', 'awards.second': '종합 준우승', 'awards.bestNote': '우수 필기본', 'awards.hold': '결과 발표 보류'
+  };
+  function flat(o, pre, out) {
+    Object.keys(o || {}).forEach(function (k) {
+      var v = o[k], p = pre ? pre + '.' + k : k;
+      if (v && typeof v === 'object' && !Array.isArray(v) && !/^awards\./.test(p)) flat(v, p, out); else out[p] = v;
+    });
+    return out;
+  }
+  function configChanges(fromData, toData) {
+    var A = R.normalize(clone(fromData || {})), B = R.normalize(clone(toData || {}));
+    var a = flat(A.config, '', {}), b = flat(B.config, '', {}), names = {};
+    A.teams.concat(B.teams).forEach(function (t) { names[t.id] = R.teamLabel(t); });
+    function show(p, v) {
+      if (v === undefined || v === null || v === '') return /^awards\./.test(p) ? '자동' : '(비어 있음)';
+      if (v === true) return '켬'; if (v === false) return '끔';
+      if (Array.isArray(v)) return v.length ? v.map(function (id) { return names[id] || id; }).join(', ') : '자동';
+      if (typeof v === 'object') return v.member ? v.member + (v.subject ? ' · ' + v.subject : '') : JSON.stringify(v);
+      if (typeof v === 'number' && /^prizes\./.test(p)) return v.toLocaleString('ko-KR') + '원';
+      return String(v);
+    }
+    var out = [];
+    Object.keys(a).concat(Object.keys(b).filter(function (k) { return !(k in a); })).forEach(function (p) {
+      if (CFG_LABEL[p] === '' || stable(a[p]) === stable(b[p])) return;
+      out.push({ path: p, label: CFG_LABEL[p] || p, from: show(p, a[p]), to: show(p, b[p]) });
+    });
+    return out;
   }
 
   /* 3-way merge: base(공통 기준점) · local(이 작업본) · remote(저장소의 최신 race.js)
@@ -145,7 +185,7 @@
     rep.total = rep.added + rep.removed + rep.teams + (rep.config ? 1 : 0) + (rep.notes ? 1 : 0) + (rep.pub ? 1 : 0);
     var out = {
       version: L.version, updatedAt: M.updatedAt || L.updatedAt || null, publishedThrough: pub,
-      config: cfg.v, zones: L.zones, teams: teams, ledger: ledger, notes: notes
+      config: cfg.v, teams: teams, ledger: ledger, notes: notes
     };
     return { data: R.normalize(out), report: rep };
   }
@@ -472,7 +512,7 @@
 
   root.RaceOps = {
     toRaceJs: toRaceJs, parseRaceJs: parseRaceJs,
-    stable: stable, hash: hash, baseOf: baseOf, EMPTY_BASE: EMPTY_BASE, diff: diff, describeDiff: describeDiff, merge3: merge3, describeMerge: describeMerge,
+    stable: stable, hash: hash, baseOf: baseOf, EMPTY_BASE: EMPTY_BASE, diff: diff, describeDiff: describeDiff, configChanges: configChanges, merge3: merge3, describeMerge: describeMerge,
     crc32: crc32, zip: zip, xlsx: xlsx, reportSheets: reportSheets, reportXlsx: reportXlsx,
     b64encode: b64encode, b64decode: b64decode, repoFromSite: repoFromSite, GitHub: GitHub
   };

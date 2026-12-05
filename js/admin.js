@@ -20,7 +20,14 @@
   /* ---------------------------- load / save ---------------------------- */
   function readDraft() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function load() {
-    var draft = readDraft();
+    var draft = readDraft(), legacy = false;
+    // 바로 게시 기능 이전 버전에서 만든 작업본(기준점 없음)은 옛 설정이 섞여 있을 수 있다(12/6 행성 사라짐 사고).
+    // 공식 게시본이 있으면 옛 작업본은 자동 백업에 보관만 하고, 최신 게시본에서 시작한다.
+    if (draft && draft.data && !draft.base && official.updatedAt) {
+      data = R.normalize(clone(draft.data));
+      snapshot('예전 버전 작업본 보관', true);
+      draft = null; legacy = true;
+    }
     if (draft && draft.data) {
       data = draft.data;
       base = draft.base || null;
@@ -39,6 +46,10 @@
     } else {
       data = clone(official);
       base = OPS.baseOf(official);
+      if (legacy) {
+        setTimeout(function () { save(true); }, 0);
+        banner('이 브라우저에 예전 버전 운영 도구의 작업본이 남아 있어 <b>자동 백업에 보관</b>하고, 최신 게시본에서 시작했어요. 필요하면 <a href="#" data-goto="settings">설정·백업</a> → 자동 백업에서 복원할 수 있어요.');
+      }
     }
     data = R.normalize(data);
     if (draft && draft.data) syncOfficial();
@@ -580,12 +591,12 @@
   /* ---------------------------- settings ---------------------------- */
   function renderSettings() {
     var c = data.config;
-    $('sStart').value = c.startDate; $('sTime').value = c.startTime || '00:00'; $('sDays').value = c.days; $('sGoal').value = c.goal;
+    $('sStart').value = c.startDate; $('sTime').value = c.startTime || '00:00'; $('sDays').value = c.days; $('sGoal').value = c.goal + '광년';
     $('sInsta').value = c.links.instagram || ''; $('sChat').value = c.links.openChat || ''; $('sSite').value = c.links.site || '';
   }
   $('saveSettings').addEventListener('click', function () {
     var c = data.config;
-    c.startDate = $('sStart').value || c.startDate; c.startTime = $('sTime').value || c.startTime; c.days = +$('sDays').value || c.days; c.goal = +$('sGoal').value || c.goal;
+    c.startDate = $('sStart').value || c.startDate; c.startTime = $('sTime').value || c.startTime; c.days = +$('sDays').value || c.days;
     c.links = { instagram: $('sInsta').value.trim().replace(/^@/, ''), openChat: $('sChat').value.trim(), site: $('sSite').value.trim() };
     save(); initSelects(); toast('설정을 저장했어요');
   });
@@ -745,7 +756,8 @@
       box.innerHTML = '<p>' + (c.token ? '🔑 <b>' + esc(c.owner + '/' + c.repo) + '</b>에 게시합니다.' : '⚠ 아직 GitHub를 연결하지 않았어요. <a href="#" data-goto="settings">설정·백업 탭</a>에서 토큰을 넣어 주세요.') + '</p>' +
         '<p>' + (d.total ? '게시 안 된 변경: <b>' + esc(OPS.describeDiff(d)) + '</b>' : '마지막 게시본과 같아요.') +
         (base && base.updatedAt ? '<br><small class="muted">마지막 게시: ' + esc(new Date(base.updatedAt).toLocaleString('ko-KR')) + '</small>' : '') + '</p>' +
-        '<button class="btn primary" type="button" data-publish>🚀 바로 게시</button>';
+        '<div class="f-btns"><button class="btn primary" type="button" data-publish>🚀 바로 게시</button>' +
+        '<a class="btn" href="index.html?preview" target="_blank" rel="noopener">👀 공개 화면 미리보기</a></div>';
     }
   }
   document.addEventListener('click', function (e) {
@@ -803,14 +815,17 @@
       chk = R.checkData(data);
       if (chk.errors.length) { await showCheck(chk); return; }
       var d = OPS.diff(base, data), pubDay = data.publishedThrough || 0;
+      var cfgCh = remoteData ? OPS.configChanges(remoteData, data) : [];
       var ok = await openDialog('이대로 게시할까요?',
         '<dl class="d-sum"><dt>공개 범위</dt><dd>DAY ' + R.pad2(pubDay) + (pubDay ? ' (' + esc(R.fmtDate(R.dayDate(data.config, pubDay), true)) + ' 활동)까지' : ' — 출발 전') + '</dd>' +
         '<dt>팀 · 기록</dt><dd>' + data.teams.length + '팀 · ' + data.ledger.length + '건</dd>' +
         '<dt>지난 게시 대비</dt><dd>' + esc(d.total ? OPS.describeDiff(d) : '변경 없음 (그대로 다시 게시)') + '</dd>' +
         '<dt>저장소</dt><dd>' + esc(conf.owner + '/' + conf.repo) + ' · ' + esc(conf.branch) + '</dd></dl>' +
+        (cfgCh.length ? '<div class="f-warn"><b>⚠ 사이트의 대회 설정이 바뀌어요.</b> 직접 바꾼 게 맞는지 확인하세요.' +
+          listHtml(cfgCh.map(function (c) { return c.label + ': ' + c.from + ' → ' + c.to; }), '', 20) + '</div>' : '') +
         (looksDemo() ? '<p class="f-warn">⚠ 데모 데이터처럼 보여요. 이대로 게시하면 자동 검사에서 막힙니다. 설정·백업 탭에서 [공식 race.js로 되돌리기]나 자동 백업 복원을 먼저 하세요.</p>' : '') +
         (chk.warnings.length ? '<details class="d-warn"><summary>확인할 경고 ' + chk.warnings.length + '건 (게시는 가능)</summary>' + listHtml(chk.warnings, 'warn', 30) + '</details>' : '') +
-        '<p class="muted">게시하면 자동 검사를 거쳐 1~2분 안에 사이트에 반영돼요.</p>',
+        '<p class="muted">게시하면 자동 검사를 거쳐 1~2분 안에 사이트에 반영돼요. <a href="index.html?preview" target="_blank" rel="noopener">👀 공개 화면 미리보기</a></p>',
         [{ v: 'go', label: '🚀 게시', primary: true }, { v: 'cancel', label: '취소' }]);
       if (!ok) return;
 
@@ -835,7 +850,7 @@
       steps[1].s = 'run'; show();
 
       // 4) 자동 검사(GitHub Actions) 결과 · 사이트 반영 확인 — 최대 6분
-      var site = siteBase(), runKnown = true, live = false, failed = null, runUrl = '';
+      var site = siteBase(), runKnown = true, live = false, failed = null, runUrl = '', deployHiccup = false;
       while (Date.now() - t0 < 6 * 60e3) {
         await sleep(4000);
         if (runKnown && steps[1].s === 'run') {
@@ -848,7 +863,8 @@
                 else {
                   var where = null; try { where = await gh.failedStep(run.id); } catch (_) {}
                   failed = where || run.conclusion;
-                  steps[1] = { s: 'fail', html: '자동 검사에서 막혔어요' + (where ? ': <b>' + esc(where) + '</b>' : '') + ' (<a href="' + esc(run.url) + '" target="_blank" rel="noopener">자세히</a>)' };
+                  deployHiccup = !!where && /^사이트 배포/.test(where);
+                  steps[1] = { s: 'fail', html: (deployHiccup ? '자동 검사는 통과했지만 GitHub 배포 서버에 일시적인 오류가 났어요 (데이터 문제 아님)' : '자동 검사에서 막혔어요' + (where ? ': <b>' + esc(where) + '</b>' : '')) + ' (<a href="' + esc(run.url) + '" target="_blank" rel="noopener">자세히</a>)' };
                 }
               } else steps[1].html = '자동 검사 · 배포 중… <small class="muted">(' + elapsed(t0) + ')</small>';
             }
@@ -874,7 +890,12 @@
       pubBusy = false;
       if (failed) {
         steps[2] = { s: 'skip', html: '사이트는 이전 상태 그대로예요' };
-        show('<p class="muted">저장소에는 이번 게시본이 기록돼 있어요. 위 문제를 고친 뒤 다시 게시하면 됩니다. 원인을 모르겠으면 이 화면을 캡처해 공유해 주세요.</p>');
+        if (deployHiccup) {
+          show('<p class="muted">GitHub 쪽 일시 오류라 그대로 다시 게시하면 대부분 해결돼요.</p>' +
+            '<div class="f-btns"><button class="btn primary small" type="button" id="dlgRepublish">🚀 다시 게시</button></div>');
+          var rp = $('dlgRepublish');
+          if (rp) rp.onclick = function () { closeDialog(); setTimeout(publish, 50); };
+        } else show('<p class="muted">저장소에는 이번 게시본이 기록돼 있어요. 위 문제를 고친 뒤 다시 게시하면 됩니다. 원인을 모르겠으면 이 화면을 캡처해 공유해 주세요.</p>');
       } else if (live) {
         show('<div class="f-btns" style="margin-top:6px"><a class="btn small" href="' + esc(site) + '" target="_blank" rel="noopener">사이트 열기</a>' +
           '<button class="btn small" type="button" id="dlgCopyLog">항해 일지 복사</button></div>');

@@ -18,6 +18,27 @@ test('race.js ↔ 데이터: 한글·중괄호가 들어 있어도 그대로', (
   assert.deepStrictEqual(plain(O.parseRaceJs(txt)), d);
   assert.throws(() => O.parseRaceJs('nothing'));
 });
+test('race.js에는 행성 지도(zones)를 쓰지 않는다 · 합친 결과에도 없음', () => {
+  const d = R.normalize(baseData());
+  assert(d.zones && d.zones.length === 13);
+  const back = O.parseRaceJs(O.toRaceJs(d));
+  assert(!('zones' in back), 'race.js에 zones가 들어갔습니다');
+  assert(d.zones, '내보내기가 원본 데이터를 바꾸면 안 됩니다');
+  const mg = O.merge3(O.baseOf(baseData()), d, baseData());
+  assert(!('zones' in O.parseRaceJs(O.toRaceJs(mg.data))));
+});
+test('게시 전 확인: 바뀌는 대회 설정 목록', () => {
+  const a = baseData(), b = clone(a);
+  assert.deepStrictEqual(plain(O.configChanges(a, b)), []);
+  b.config.startTime = '13:00'; b.config.links = { openChat: 'https://open.kakao.com/o/new' };
+  b.config.awards = { first: ['a'], hold: true }; b.config.goal = 600; b.zones = [{ d: 0 }];
+  const ch = plain(O.configChanges(a, b)), txt = ch.map(c => c.label + ': ' + c.from + ' → ' + c.to);
+  assert(txt.includes('출발 시각: 12:00 → 13:00'), txt.join(' | '));
+  assert(txt.includes('오픈채팅방 주소: (비어 있음) → https://open.kakao.com/o/new'), txt.join(' | '));
+  assert(txt.includes('종합 우승: 자동 → 1팀'), txt.join(' | '));
+  assert(txt.includes('결과 발표 보류: 끔 → 켬'), txt.join(' | '));
+  assert(!txt.some(t => /goal|광년|zones/.test(t)), '고정 규칙은 변경으로 잡히지 않아야 합니다: ' + txt.join(' | '));
+});
 test('base64: 한글·이모지 왕복', () => {
   const s = '학점스텔라 🚀 — "OUTLIER" ' + 'ㄱ'.repeat(40000);
   assert.strictEqual(O.b64decode(O.b64encode(s)), s);

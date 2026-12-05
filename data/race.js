@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T15:52:44.537Z",
+  "updatedAt": "2026-12-05T16:23:04.428Z",
   "publishedThrough": 0,
   "config": {
     "startDate": "2026-12-06",
@@ -180,19 +180,20 @@ window.RACE_DATA = {
     {
       "id": "tmxa93dspahu5",
       "no": 8,
-      "name": "",
-      "slogan": "",
-      "ship": "scanner",
-      "color": "#b197fc",
+      "name": "저라뎃",
+      "slogan": "줴줴이야",
+      "ship": "retro",
+      "color": "#3ccf91",
       "members": [
+        {
+          "name": "재영",
+          "role": "팀장"
+        },
         {
           "name": "대한"
         },
         {
           "name": "태용"
-        },
-        {
-          "name": "재영"
         }
       ]
     },

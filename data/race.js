@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T15:25:16.767Z",
+  "updatedAt": "2026-12-05T15:26:24.732Z",
   "publishedThrough": 0,
   "config": {
     "season": "2026 학점 멸망전 : SPACE RACE",

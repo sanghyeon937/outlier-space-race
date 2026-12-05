@@ -107,7 +107,7 @@ b, strong { font-weight: 700; }
 @keyframes drift { to { transform: translate(-12px, 14px) rotate(6deg); } }
 @media (max-width: 639px) { .hero-planet { width: 210px; right: -60px; top: 6px; opacity: .4; } }
 .hero-copy { min-width: 0; container-type: inline-size; }
-.kicker { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; text-wrap: balance; }
+.kicker { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 타이틀 로고: 금빛 궤도가 왼쪽으로 살짝 튀어나오도록 왼쪽 여백을 당겨 글자 기준선을 맞춘다 */
 .title { margin: 0; line-height: 0; }
 .title-logo {

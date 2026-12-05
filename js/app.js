@@ -485,7 +485,7 @@
   });
 
   /* ============================== hero: 신청 안내 · 버튼 ============================== */
-  var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n카카오톡 오픈채팅 참여 가능 여부:';
+  var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n팀장 지원 (O/X):\n카카오톡 오픈채팅 참여 가능 여부:';
   (function hero() {
     var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
     var chat = cfg.links.openChat, h = '';
@@ -507,7 +507,7 @@
             : '<span class="btn primary" aria-disabled="true"><span class="step">2</span>인스타 DM 전송</span>') +
         '</div>' +
         '<details class="apply-tpl"><summary>신청 양식 미리보기</summary><pre class="tpl-pre">' + esc(APPLY_TPL) + '</pre></details>' +
-        '<p class="status-sub">모집 ' + md(sch.recruitStart) + '–' + md(sch.recruitEnd) + ' · 학년 상관없이 3명씩 팀을 짜서 ' + md(sch.matching) + '에 발표합니다. 같이 하고 싶은 친구가 있으면 양식에 적어주세요.' +
+        '<p class="status-sub">모집 ' + md(sch.recruitStart) + '–' + md(sch.recruitEnd) + ' · 학년 상관없이 팀장 1명 + 팀원 2명으로 팀을 짜서 ' + md(sch.matching) + '에 발표합니다. 같이 하고 싶은 친구가 있으면 양식에 적어주세요.' +
         (ig ? ' <a href="https://instagram.com/' + esc(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : '') + '</p></div>';
       $('copyApply').addEventListener('click', function () { copy(APPLY_TPL, '신청 양식을 복사했어요. 인스타 DM에 붙여넣으세요!'); });
       $('ctaApply').addEventListener('click', function () {

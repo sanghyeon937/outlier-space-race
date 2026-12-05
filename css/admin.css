@@ -64,6 +64,13 @@ textarea { resize: vertical; line-height: 1.6; }
 .draft-team li { list-style: none; padding: 2px 0; }
 .draft-team ul { margin: 0; padding: 0; }
 .draft-hold { font-size: 13px; color: #ffd9a0; }
+.m-row { display: flex; gap: 6px; align-items: flex-end; }
+.m-row label { flex: 1; min-width: 0; }
+.m-row.lead label { color: var(--accent); font-weight: 700; }
+.m-row.lead input { border-color: rgba(255, 181, 71, .45); }
+.mk-lead { flex: 0 0 auto; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); color: var(--soft); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mk-lead:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.mk-lead:disabled { opacity: .35; cursor: default; }
 .add-member { align-self: flex-start; border: 0; background: none; color: var(--accent-2); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 2px 0; }
 .team-card { border: 1px solid var(--line-2); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: rgba(0, 0, 0, .15); }
 .team-card .f-row { grid-template-columns: 64px 1fr 48px; }

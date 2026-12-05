@@ -312,7 +312,9 @@
         }).join('') + '</select></label></div>' +
         '<label>슬로건<input data-k="slogan" value="' + esc(t.slogan || '') + '"></label>' +
         ms.map(function (m, j) {
-          return '<label>팀원 ' + (j + 1) + '<input data-m="' + j + '" value="' + esc(m.name || '') + '"' + (m.name && dupes[m.name] ? ' class="dupe" title="다른 팀에도 있는 이름입니다"' : '') + '></label>';
+          var inp = '<input data-m="' + j + '" value="' + esc(m.name || '') + '"' + (m.name && dupes[m.name] ? ' class="dupe" title="다른 팀에도 있는 이름입니다"' : '') + (j === 0 ? ' placeholder="팀장 이름"' : '') + '>';
+          return '<div class="m-row' + (j === 0 ? ' lead' : '') + '"><label>' + (j === 0 ? '👑 팀장' : '팀원 ' + j) + inp + '</label>' +
+            (j > 0 ? '<button class="mk-lead" type="button" data-lead="' + j + '"' + (m.name ? '' : ' disabled') + ' title="이 사람을 팀장으로">팀장으로</button>' : '') + '</div>';
         }).join('') +
         '<button class="add-member" type="button" data-addm="' + i + '">+ 팀원 추가</button>' +
         '<button class="del" type="button" data-rm="' + i + '"' + (used ? ' disabled title="기록이 있는 팀은 삭제할 수 없습니다"' : '') + '>팀 삭제</button></div>';
@@ -344,6 +346,7 @@
       var j = +e.target.dataset.m; t.members = t.members || [];
       while (t.members.length <= j) t.members.push({ name: '', role: '' });
       t.members[j] = { name: e.target.value.trim() };
+      fixRoles(t);
     }
     clearTimeout(teamTimer);
     teamTimer = setTimeout(function () {
@@ -354,7 +357,19 @@
     }, 300);
   });
   $('teamList').addEventListener('change', function () { renderTeams(); });
+  /* 팀장 = 첫 번째 칸. 이름이 바뀌거나 순서가 바뀔 때마다 role을 다시 맞춘다 */
+  function fixRoles(t) {
+    (t.members || []).forEach(function (m, i) { if (i === 0 && m.name) m.role = '팀장'; else delete m.role; });
+  }
   $('teamList').addEventListener('click', function (e) {
+    var lb = e.target.closest('[data-lead]');
+    if (lb && !lb.disabled) {
+      var lt = data.teams[+lb.closest('.team-card').dataset.i], j = +lb.dataset.lead, pick = lt.members[j];
+      lt.members = [pick].concat(lt.members.filter(function (m, i) { return i !== j; })); fixRoles(lt);
+      save(true); renderTeams(); syncForm();
+      toast(R.teamLabel(lt) + ' 팀장: ' + lt.members[0].name);
+      return;
+    }
     var am = e.target.closest('[data-addm]');
     if (am) {
       var tm = data.teams[+am.dataset.addm]; tm.members = (tm.members || []).filter(function (m) { return m.name; });
@@ -370,7 +385,7 @@
   });
   function newTeam(list) {
     var no = data.teams.reduce(function (m, t) { return Math.max(m, t.no || 0); }, 0) + 1;
-    var ms = (list || []).map(function (p) { return { name: p.name }; });
+    var ms = list && list.length ? TM.withLeader(list, list.filter(function (p) { return p.role === '팀장' || p.lead; })[0]) : [];
     while (ms.length < 3) ms.push({ name: '' });
     // 아직 아무 팀도 고르지 않은 탐사선을 먼저 배정 (팀이 원하면 카드에서 변경)
     var used = data.teams.map(function (o) { return R.shipOf(o).id; });
@@ -405,7 +420,8 @@
   }
   function renderPoolInfo() {
     var p = poolPeople(), n = p.people.length;
-    var html = n ? '편성할 인원 <b>' + n + '명</b> → <b>' + Math.floor(n / 3) + '팀</b>' + (n % 3 ? ', ' + (n % 3) + '명 남음' : '') : '참가자 이름을 입력하세요.';
+    var leads = p.people.filter(function (x) { return x.lead; }).length;
+    var html = n ? '편성할 인원 <b>' + n + '명</b> → <b>' + Math.floor(n / 3) + '팀</b>' + (n % 3 ? ', ' + (n % 3) + '명 남음' : '') + ' · 팀장 지원 ' + leads + '명' : '참가자 이름을 입력하세요.';
     if (p.already.length) html += ' · 이미 팀에 있는 ' + p.already.length + '명 제외';
     if (p.dup.length) html += ' · 중복 이름 ' + p.dup.length + '개 제외';
     $('poolInfo').innerHTML = html;
@@ -430,7 +446,7 @@
     box.innerHTML = '<div class="draft">' +
       '<div class="draft-head"><span>미리보기 · ' + draft.teams.length + '팀</span><span class="muted">아직 저장 전</span></div>' +
       (draft.teams.length ? '<div class="draft-grid">' + draft.teams.map(function (tm, i) {
-        return '<div class="draft-team"><b>' + (base + i + 1) + '팀</b><ul>' + tm.map(function (p) { return '<li>' + esc(p.name) + '</li>'; }).join('') + '</ul></div>';
+        return '<div class="draft-team"><b>' + (base + i + 1) + '팀</b><ul>' + tm.map(function (p) { return '<li>' + (p.role === '팀장' ? '👑 ' + esc(p.name) + ' <small class="muted">팀장</small>' : esc(p.name)) + '</li>'; }).join('') + '</ul></div>';
       }).join('') + '</div>' : '') +
       (draft.hold.length ? '<p class="draft-hold">대기: ' + draft.hold.map(function (p) { return esc(p.name); }).join(', ') + '</p>' : '') +
       (draft.warnings.length ? '<p class="note" style="margin:0">' + draft.warnings.map(esc).join('<br>') + '</p>' : '') +

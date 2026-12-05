@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=6">
-<link rel="stylesheet" href="css/admin.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/admin.css?v=7">
 </head>
 <body class="admin">
 <header class="topbar">
@@ -102,15 +102,15 @@
       <div class="a-side">
         <div class="panel a-form">
           <h3><span class="stepno">1</span>미리 정해둔 팀 입력</h3>
-          <p class="note" style="margin-top:0">한 줄에 한 팀, 3명을 쉼표로 구분해 적어요. 학년은 상관없어요.</p>
-          <textarea id="fixedText" rows="4" placeholder="도윤, 하은, 지호&#10;서준, 수아, 예준"></textarea>
+          <p class="note" style="margin-top:0">한 줄에 한 팀, 3명을 쉼표로 구분해 적어요. <b>맨 앞 사람이 팀장</b>이고, 다른 사람이 팀장이면 이름 뒤에 <code>팀장</code> 또는 <code>*</code>을 붙여요. 학년은 상관없어요.</p>
+          <textarea id="fixedText" rows="4" placeholder="도윤, 하은, 지호&#10;서준, 수아*, 예준"></textarea>
           <div class="f-btns"><button class="btn primary" type="button" id="addFixed">팀으로 추가</button></div>
         </div>
 
         <div class="panel a-form">
           <h3><span class="stepno">2</span>나머지 인원 랜덤 편성</h3>
-          <p class="note" style="margin-top:0">한 줄에 한 명씩 적으면 <b>학년 상관없이 3명씩</b> 무작위로 팀을 짭니다. 엑셀에서 복사해 붙여넣어도 되고(학번·학년은 자동으로 무시), 이미 팀에 있는 이름은 자동으로 빠져요.</p>
-          <textarea id="poolText" rows="9" placeholder="민서&#10;건우&#10;채원&#10;지안"></textarea>
+          <p class="note" style="margin-top:0">한 줄에 한 명씩 적으면 <b>학년 상관없이 팀장 1명 + 팀원 2명</b>으로 무작위로 팀을 짭니다. 팀장 지원자는 이름 뒤에 <code>팀장</code> 또는 <code>*</code>을 붙이면 팀마다 1명씩 먼저 배정돼요(지원자가 모자라면 그 팀은 무작위로 팀장을 정해요). 엑셀에서 복사해 붙여넣어도 되고(학번·학년은 자동으로 무시), 이미 팀에 있는 이름은 자동으로 빠져요.</p>
+          <textarea id="poolText" rows="9" placeholder="민서 팀장&#10;건우&#10;채원&#10;지안"></textarea>
           <p class="pool-info" id="poolInfo"></p>
           <label>3명씩 나누고 남는 인원
             <select id="leftover">
@@ -132,7 +132,7 @@
           </div>
         </div>
         <div class="f-warn" id="teamWarn" hidden></div>
-        <p class="note" style="margin-top:0">팀 카드에서 이름·팀명·슬로건을 바로 고칠 수 있어요. 공개 데이터 파일에 이름이 들어가니 필요하면 이니셜이나 닉네임을 쓰세요.</p>
+        <p class="note" style="margin-top:0">팀 카드에서 이름·팀명·슬로건을 바로 고칠 수 있어요. 첫 칸이 팀장이고, <b>팀장으로</b> 버튼으로 바꿀 수 있어요. 공개 데이터 파일에 이름이 들어가니 필요하면 이니셜이나 닉네임을 쓰세요.</p>
         <div id="teamList" class="team-list"></div>
         <div class="f-btns" style="margin-top:14px"><button class="del" type="button" id="clearTeams">기록 없는 팀 모두 삭제 (다시 편성)</button></div>
       </div>
@@ -191,9 +191,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=6"></script>
-<script src="js/teams.js?v=6"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/teams.js?v=7"></script>
 <script src="data/race.js"></script>
-<script src="js/admin.js?v=6"></script>
+<script src="js/admin.js?v=7"></script>
 </body>
 </html>

@@ -81,13 +81,13 @@
   var DEFAULT_CONFIG = {
     startDate: '2026-12-06',  // DAY 01 활동일
     startTime: '12:00',       // DAY 01 출발 시각 (KST). 이 시각부터 레이스 시작
-    days: 10,                 // 12/6 ~ 12/15
+    days: 11,                 // 12/6(일) 12:00 ~ 12/16(수) 23:59
     goal: 300,                // 종강 행성 — ZONES 마지막 행성 위치와 같아야 한다 (아래 FIXED 참고)
     pointsPerLy: 10,
     blackhole: { at: 175, escapePoints: 50, hours: 48 },
     schedule: {
       recruitStart: '2026-12-04', recruitEnd: '2026-12-05',
-      matching: '2026-12-06', finalReview: '2026-12-16', results: '2026-12-18'
+      matching: '2026-12-06', finalReview: '2026-12-17', results: '2026-12-18'
     },
     links: { instagram: '', openChat: '', site: '' },
     prizes: { first: 100000, second: 50000, bestNote: 50000 },

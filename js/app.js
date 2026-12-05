@@ -700,7 +700,7 @@
       [sch.matching, sch.matching, '팀 매칭 발표 · 오픈채팅방 개설'],
       [cfg.startDate, endIso, '우주 탐사 레이스' + (startLabel ? ' (첫날' + startLabel + ' 출발)' : '') + ' · 매일 정오 현황 공개'],
       [endIso, endIso, '23:59 최종 인증 마감'],
-      [sch.finalReview, isoAdd(sch.finalReview, 1), '점수 검수 · 필기본 심사'],
+      [sch.finalReview, sch.results > sch.finalReview ? isoAdd(sch.results, -1) : sch.finalReview, '점수 검수 · 필기본 심사'],
       [sch.results, sch.results, '최종 순위 발표 · 상금 지급']
     ];
     var today = new Date(Date.now() + KST).toISOString().slice(0, 10);

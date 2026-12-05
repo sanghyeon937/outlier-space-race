@@ -8,7 +8,7 @@ window.RACE_DATA = {
   "config": {
     "startDate": "2026-12-06",
     "startTime": "12:00",
-    "days": 10,
+    "days": 11,
     "goal": 300,
     "pointsPerLy": 10,
     "blackhole": {
@@ -20,7 +20,7 @@ window.RACE_DATA = {
       "recruitStart": "2026-12-04",
       "recruitEnd": "2026-12-05",
       "matching": "2026-12-06",
-      "finalReview": "2026-12-16",
+      "finalReview": "2026-12-17",
       "results": "2026-12-18"
     },
     "links": {
@@ -39,7 +39,7 @@ window.RACE_DATA = {
       "bestNote": null,
       "hold": false
     },
-    "scheduleRev": 2
+    "scheduleRev": 3
   },
   "teams": [
     {

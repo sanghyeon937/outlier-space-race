@@ -1,16 +1,18 @@
 /* OUTLIER SPACE RACE — 관제 센터 (운영 도구)
  * 모든 입력은 이 브라우저의 localStorage에 작업본으로 저장되고,
- * [race.js 내보내기]로 공개 사이트용 데이터 파일을 만든다.
+ * [🚀 바로 게시]로 GitHub 저장소의 data/race.js를 고쳐 사이트에 반영한다 (또는 [race.js 내보내기]).
+ *  - base   : 마지막으로 게시한(또는 공식 데이터에서 시작한) 시점의 요약 → 게시 안 된 변경 계산, 다른 기기 게시분과 합치기
+ *  - history: 자동 백업 (10분 간격 + 큰 작업 직전)
  */
 (function () {
   'use strict';
-  var R = window.Race, T = R.TYPES;
+  var R = window.Race, T = R.TYPES, OPS = window.RaceOps;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var KEY = 'outlier-space-race:draft';
 
   var official = clone(window.RACE_DATA || {});
-  var data, undoStack = [];
+  var data, base = null, undoStack = [];
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function uid(p) { return (p || 'e') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -21,6 +23,7 @@
     var draft = readDraft();
     if (draft && draft.data) {
       data = draft.data;
+      base = draft.base || null;
       // 공식 일정이 바뀌었으면(scheduleRev) 작업본의 날짜도 공식 일정으로 맞춘다 — 팀·기록은 그대로
       var oc = R.normalize(official).config, dc = data.config || {};
       if (official.config && official.config.scheduleRev && dc.scheduleRev !== official.config.scheduleRev) {
@@ -35,16 +38,86 @@
         (official.updatedAt ? ' · 공식 race.js 갱신: ' + new Date(official.updatedAt).toLocaleString('ko-KR') : ''));
     } else {
       data = clone(official);
+      base = OPS.baseOf(official);
     }
     data = R.normalize(data);
+    if (draft && draft.data) syncOfficial();
   }
+
+  /* 공식 race.js가 이 작업본의 기준점과 다르면(다른 기기에서 게시했거나 직접 교체한 경우)
+   *  - 이 작업본에 고친 게 없으면 → 최신 공식 데이터로 바로 맞춘다
+   *  - 고친 게 있으면 → 합치기 버튼을 보여준다 */
+  function syncOfficial() {
+    var offAt = official.updatedAt || null;
+    if (base && base.updatedAt === offAt) return;
+    // 방금 게시해서 사이트(공식 race.js)가 아직 이전 파일인 경우 → 작업본을 그대로 둔다
+    if (base && base.updatedAt && (!offAt || offAt < base.updatedAt)) return;
+    var mine = OPS.diff(base, data).total;
+    if (base && !mine) {
+      snapshot('최신 게시본으로 맞추기 전', true);
+      data = R.normalize(clone(official)); base = OPS.baseOf(official);
+      setTimeout(function () { save(true); initSelects(); toast('다른 곳에서 게시한 최신 데이터로 맞췄어요'); }, 0);
+      return;
+    }
+    var mg = OPS.merge3(base, data, official);
+    if (!mg.report.total) { base = OPS.baseOf(official); setTimeout(function () { save(true); }, 0); return; }
+    setTimeout(function () {
+      banner('⚠ 공식 race.js에 이 작업본에 없는 변경이 있어요: <b>' + esc(OPS.describeMerge(mg.report)) + '</b>' +
+        (official.updatedAt ? ' (게시 ' + esc(new Date(official.updatedAt).toLocaleString('ko-KR')) + ')' : '') +
+        ' <button class="btn small primary" type="button" id="mergeOfficial">작업본에 합치기</button>');
+      $('mergeOfficial').onclick = function () {
+        snapshot('공식 데이터와 합치기 전', true);
+        var again = OPS.merge3(base, data, official);
+        data = again.data; base = OPS.baseOf(official);
+        save(); initSelects(); banner('');
+        toast('합쳤어요: ' + OPS.describeMerge(again.report) + (again.report.conflicts.length ? ' · 양쪽에서 바뀐 항목은 이 작업본 쪽을 남겼어요' : ''));
+      };
+    }, 0);
+  }
+
   function save(silent) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), data: data }));
+      localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), data: data, base: base }));
       $('saveState').textContent = '자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-    } catch (e) { $('saveState').textContent = '⚠ 브라우저 저장 실패 — 내보내기로 백업하세요'; }
+    } catch (e) { $('saveState').textContent = '⚠ 브라우저 저장 실패 — JSON으로 백업하세요'; }
+    snapshot('자동 백업', false);
+    renderPubState();
     if (!silent) renderAll();
   }
+
+  /* ---------------------------- 자동 백업 (이 브라우저) ---------------------------- */
+  var HIST_KEY = 'outlier-space-race:history', HIST_MAX = 20, HIST_BYTES = 2500000, HIST_GAP = 10 * 60e3;
+  function readHist() { try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+  function snapshot(why, force) {
+    if (!data) return;
+    var hist = readHist(), last = hist[hist.length - 1], str = JSON.stringify(data);
+    if (last && JSON.stringify(last.data) === str) return;
+    if (!force && last && Date.now() - last.at < HIST_GAP) return;
+    if (!force && !data.teams.length && !data.ledger.length) return;   // 빈 작업본은 백업하지 않음
+    hist.push({ at: Date.now(), why: why, n: data.ledger.length, t: data.teams.length, data: JSON.parse(str) });
+    while (hist.length > HIST_MAX) hist.shift();
+    while (hist.length > 1 && JSON.stringify(hist).length > HIST_BYTES) hist.shift();
+    for (;;) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(hist)); break; }
+      catch (e) { if (hist.length <= 1) break; hist.shift(); }
+    }
+  }
+  function renderHist() {
+    var hist = readHist().slice().reverse();
+    $('histList').innerHTML = hist.length ? hist.map(function (h, i) {
+      return '<li><span><b>' + esc(new Date(h.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</b> ' + esc(h.why) +
+        '<small class="muted"> · 팀 ' + h.t + ' · 기록 ' + h.n + '건</small></span><button class="btn small" type="button" data-hist="' + (hist.length - 1 - i) + '">복원</button></li>';
+    }).join('') : '<li class="muted">아직 백업이 없어요. 작업을 시작하면 자동으로 쌓입니다.</li>';
+  }
+  $('histList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hist]'); if (!b) return;
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '정말 복원'; setTimeout(function () { b.classList.remove('arm'); b.textContent = '복원'; }, 3000); return; }
+    var h = readHist()[+b.dataset.hist]; if (!h) return;
+    snapshot('복원 전', true);
+    data = R.normalize(clone(h.data)); undoStack = [];
+    save(); initSelects();
+    toast(new Date(h.at).toLocaleString('ko-KR') + ' 백업으로 복원했어요. 사이트에 반영하려면 게시하세요.');
+  });
   function banner(html) { var b = $('banner'); b.innerHTML = html; b.hidden = !html; }
 
   /* ---------------------------- model ---------------------------- */
@@ -264,9 +337,9 @@
       var hrs = hoursOn(t, d);
       if (!hrs.length) return '<p class="muted">' + esc(R.teamFull(t)) + ' — 팀원 미등록</p>';
       return '<table class="mx"><caption>' + esc(R.teamFull(t)) + '</caption><thead><tr><th>팀원</th><th class="num">개인 공부</th><th class="num">필기본</th></tr></thead><tbody>' +
-        hrs.map(function (h) {
-          return '<tr><td>' + esc(h.name) + (h.role ? ' <small class="muted">' + esc(h.role) + '</small>' : '') + '</td><td class="num' + (h.solo > 8 ? ' over' : '') + '">' + h.solo + 'h</td><td class="num">' + h.team + 'h</td>' +
-            '<td class="num ' + (h.total >= 2 ? 'ok' : '') + '">' + h.total + 'h</td><td class="num' + (h.notes > 2 ? ' over' : '') + '">' + h.notes + '</td></tr>';
+        hrs.map(function (h, i) {
+          var cls = h.solo > T.study_solo.cap ? ' over' : (h.solo >= 2 ? ' ok' : '');
+          return '<tr><td>' + (i === 0 ? '👑 ' : '') + esc(h.name) + '</td><td class="num' + cls + '">' + h.solo + 'h</td><td class="num">' + h.notes + '건</td></tr>';
         }).join('') + '</tbody></table>';
     }).join('') || '<p class="muted">등록된 팀이 없습니다.</p>';
 
@@ -519,12 +592,13 @@
   $('loadDemo').addEventListener('click', function () {
     var s = document.createElement('script');
     s.src = 'data/demo.js?' + Date.now();
-    s.onload = function () { data = R.normalize(clone(window.RACE_DATA)); window.RACE_DATA = official; undoStack = []; save(); initSelects(); toast('데모 데이터를 불러왔어요'); };
+    s.onload = function () { snapshot('데모 불러오기 전', true); data = R.normalize(clone(window.RACE_DATA)); window.RACE_DATA = official; undoStack = []; save(); initSelects(); toast('데모 데이터를 불러왔어요 — 게시하면 실제 사이트에 데모가 올라가니 주의하세요'); };
     document.body.appendChild(s);
   });
   $('resetOfficial').addEventListener('click', function () {
     var b = this;
     if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '작업본이 삭제됩니다. 한 번 더 클릭'; return; }
+    snapshot('공식 race.js로 되돌리기 전', true);
     try { localStorage.removeItem(KEY); } catch (_) {}
     location.reload();
   });
@@ -536,27 +610,382 @@
     a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-  function exportData() { data.updatedAt = new Date().toISOString(); save(true); return JSON.stringify(data, null, 2); }
   $('exportJs').addEventListener('click', function () {
-    download('race.js', '/* OUTLIER SPACE RACE — 공식 데이터\n * 이 파일은 운영 도구(admin.html)의 [race.js 내보내기]로 생성합니다. 직접 수정하지 마세요.\n */\nwindow.RACE_DATA = ' + exportData() + ';\n', 'text/javascript');
-    toast('race.js를 저장했어요. data/race.js 를 교체해 배포하세요.');
+    var chk = R.checkData(data);
+    if (chk.errors.length) { showCheck(chk); return; }
+    var out = clone(data); out.updatedAt = new Date().toISOString();
+    download('race.js', OPS.toRaceJs(out), 'text/javascript');
+    toast('race.js를 저장했어요. 저장소의 data/race.js 를 교체해 올리세요.');
   });
   $('exportJson').addEventListener('click', function () {
-    download('outlier-race-' + new Date().toISOString().slice(0, 10) + '.json', exportData(), 'application/json');
+    download('outlier-race-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2), 'application/json');
   });
   $('importFile').addEventListener('change', function () {
     var file = this.files[0]; if (!file) return;
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        var txt = String(rd.result), obj = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+        var obj = OPS.parseRaceJs(String(rd.result));
         if (!obj.ledger || !obj.teams) throw new Error('형식 오류');
+        var chk = R.checkData(obj);
+        if (chk.errors.length) throw new Error(chk.errors[0]);
+        snapshot('파일 불러오기 전', true);
         data = R.normalize(obj); undoStack = []; save(); initSelects();
         toast(file.name + ' 불러오기 완료 (기록 ' + data.ledger.length + '건)');
       } catch (err) { toast('⚠ 불러오기 실패: ' + err.message); }
     };
     rd.readAsText(file);
     this.value = '';
+  });
+
+  /* ---------------------------- 대화 상자 ---------------------------- */
+  var dlg = $('aDialog'), dlgResolve = null;
+  function openDialog(title, html, buttons) {
+    return new Promise(function (resolve) {
+      if (dlgResolve) dlgResolve(null);
+      dlgResolve = resolve;
+      $('aDialogBody').innerHTML = '<h3 id="aDialogTitle">' + esc(title) + '</h3><div class="d-body">' + html + '</div>' +
+        '<div class="f-btns d-btns">' + (buttons || [{ v: 'ok', label: '닫기', primary: true }]).map(function (b) {
+          return '<button class="btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : '') + '" type="button" data-dv="' + esc(b.v) + '">' + esc(b.label) + '</button>';
+        }).join('') + '</div>';
+      if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+      var first = dlg.querySelector('.d-btns .primary') || dlg.querySelector('.d-btns button');
+      if (first) first.focus();
+    });
+  }
+  function closeDialog(v) {
+    var r = dlgResolve; dlgResolve = null;
+    if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+    if (r) r(v === undefined ? null : v);
+  }
+  dlg.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dv]');
+    if (b) { closeDialog(b.dataset.dv === 'cancel' ? null : b.dataset.dv); return; }
+    if (e.target === dlg && !pubBusy) closeDialog(null);   // 바깥 클릭
+  });
+  dlg.addEventListener('cancel', function (e) { if (pubBusy) { e.preventDefault(); return; } e.preventDefault(); closeDialog(null); });
+  function listHtml(items, cls, max) {
+    max = max || 12;
+    return '<ul class="d-list ' + (cls || '') + '">' + items.slice(0, max).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') +
+      (items.length > max ? '<li class="muted">… 외 ' + (items.length - max) + '건</li>' : '') + '</ul>';
+  }
+  function showCheck(chk) {
+    return openDialog('게시할 수 없어요 — 먼저 고쳐야 할 문제', '<p>아래 문제가 있으면 사이트가 깨지거나 점수가 틀어질 수 있어 게시를 막았어요.</p>' + listHtml(chk.errors, 'err', 20));
+  }
+
+  /* ---------------------------- GitHub 연결 ---------------------------- */
+  var GH_KEY = 'outlier-space-race:github';
+  function ghConf() {
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(GH_KEY) || sessionStorage.getItem(GH_KEY) || 'null'); } catch (_) {}
+    var site = OPS.repoFromSite(data.config.links.site) || OPS.repoFromSite(location.href) || {};
+    c = c || {};
+    return { owner: c.owner || site.owner || '', repo: c.repo || site.repo || '', branch: c.branch || 'main', token: c.token || '', remember: c.remember !== false, login: c.login || '' };
+  }
+  function ghSaveConf(c) {
+    try { localStorage.removeItem(GH_KEY); sessionStorage.removeItem(GH_KEY); } catch (_) {}
+    var str = JSON.stringify(c);
+    try { (c.remember ? localStorage : sessionStorage).setItem(GH_KEY, str); } catch (_) {}
+  }
+  function ghClient(conf) {
+    var c = conf || ghConf();
+    if (!c.token || !c.owner || !c.repo) return null;
+    return OPS.GitHub({ owner: c.owner, repo: c.repo, branch: c.branch, token: c.token });
+  }
+  function siteBase() {
+    if (/^https?:$/.test(location.protocol) && /\.github\.io$/.test(location.hostname)) return new URL('.', location.href).href;
+    var c = ghConf(), s = data.config.links.site;
+    if (s) return s.replace(/\/?$/, '/');
+    return c.owner && c.repo ? 'https://' + c.owner + '.github.io/' + c.repo + '/' : '';
+  }
+  function renderGh() {
+    var c = ghConf();
+    $('ghOwner').value = c.owner; $('ghRepo').value = c.repo; $('ghBranch').value = c.branch;
+    $('ghToken').value = c.token; $('ghRemember').checked = c.remember;
+    $('ghRepoHint').textContent = c.repo || '저장소';
+    if (!$('ghStatus').dataset.live) $('ghStatus').innerHTML = c.token ? '🔑 토큰 저장됨' + (c.login ? ' · ' + esc(c.login) + ' 계정' : '') + (c.remember ? '' : ' (이 브라우저 창을 닫으면 지워짐)') : '아직 연결하지 않았어요.';
+  }
+  $('ghSave').addEventListener('click', function () {
+    var c = { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main',
+      token: $('ghToken').value.trim(), remember: $('ghRemember').checked };
+    var st = $('ghStatus'); st.dataset.live = '1';
+    if (!c.owner || !c.repo || !c.token) { st.innerHTML = '⚠ 저장소 계정·이름과 토큰을 모두 넣어 주세요.'; return; }
+    if (!/^(github_pat_|ghp_|gho_|ghu_|ghs_)/.test(c.token)) st.innerHTML = '⚠ 토큰은 보통 github_pat_ 로 시작해요. 확인 중…';
+    else st.innerHTML = '연결 확인 중…';
+    ghSaveConf(c);
+    var gh = ghClient(c);
+    gh.repoInfo().then(function (info) {
+      return gh.readFile().then(function (f) {
+        var perm = info && info.permissions ? (info.permissions.push ? ' · 쓰기 권한 있음' : ' · ⚠ 쓰기 권한이 없어 보여요') : '';
+        c.login = info && info.owner ? info.owner.login : ''; ghSaveConf(c);
+        var parsed = null; try { parsed = OPS.parseRaceJs(f.text); } catch (_) {}
+        st.innerHTML = '✅ 연결됐어요: <b>' + esc(c.owner + '/' + c.repo) + '</b> (' + esc(c.branch) + ')' + perm +
+          (parsed ? '<br><small class="muted">저장소의 race.js: 팀 ' + (parsed.teams || []).length + '개 · 기록 ' + (parsed.ledger || []).length + '건' +
+            (parsed.updatedAt ? ' · 마지막 게시 ' + esc(new Date(parsed.updatedAt).toLocaleString('ko-KR')) : '') + '</small>' : '') +
+          '<br><small class="muted">쓰기 권한은 첫 게시 때 최종 확인됩니다.</small>';
+        renderPubState();
+      });
+    }).catch(function (err) { st.innerHTML = '❌ ' + esc(err.message); });
+  });
+  $('ghForget').addEventListener('click', function () {
+    var c = ghConf(); c.token = ''; c.login = ''; ghSaveConf(c);
+    $('ghStatus').dataset.live = ''; renderGh(); renderPubState(); toast('이 브라우저에서 토큰을 지웠어요');
+  });
+
+  /* ---------------------------- 🚀 바로 게시 ---------------------------- */
+  var pubBusy = false;
+  function renderPubState() {
+    if (!data) return;
+    var d = OPS.diff(base, data), el = $('pubState'), c = ghConf();
+    el.className = 'pub-state' + (d.total ? ' dirty' : '');
+    el.textContent = d.total ? '게시 안 된 변경 ' + d.total + '건' : '게시본과 같음';
+    el.title = d.total ? OPS.describeDiff(d) : '';
+    var box = $('pubBox');
+    if (box) {
+      box.innerHTML = '<p>' + (c.token ? '🔑 <b>' + esc(c.owner + '/' + c.repo) + '</b>에 게시합니다.' : '⚠ 아직 GitHub를 연결하지 않았어요. <a href="#" data-goto="settings">설정·백업 탭</a>에서 토큰을 넣어 주세요.') + '</p>' +
+        '<p>' + (d.total ? '게시 안 된 변경: <b>' + esc(OPS.describeDiff(d)) + '</b>' : '마지막 게시본과 같아요.') +
+        (base && base.updatedAt ? '<br><small class="muted">마지막 게시: ' + esc(new Date(base.updatedAt).toLocaleString('ko-KR')) + '</small>' : '') + '</p>' +
+        '<button class="btn primary" type="button" data-publish>🚀 바로 게시</button>';
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-publish]')) { e.preventDefault(); publish(); return; }
+    var g = e.target.closest('[data-goto]');
+    if (g) { e.preventDefault(); gotoTab(g.dataset.goto); }
+  });
+  $('publishBtn').addEventListener('click', function () { publish(); });
+  function gotoTab(name) { var b = document.querySelector('.a-tabs [data-tab="' + name + '"]'); if (b) b.click(); }
+
+  function stepHtml(steps) {
+    return '<ol class="pub-steps">' + steps.map(function (st) {
+      var ic = { wait: '○', run: '<span class="spin"></span>', ok: '✅', fail: '❌', skip: '–' }[st.s];
+      return '<li class="' + st.s + '"><i>' + ic + '</i><span>' + st.html + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function elapsed(t0) { var s = Math.round((Date.now() - t0) / 1000); return (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + (s % 60) + '초'; }
+
+  async function publish() {
+    if (pubBusy) return;
+    var conf = ghConf(), gh = ghClient(conf);
+    if (!gh) {
+      gotoTab('settings'); $('ghToken').focus();
+      toast('먼저 GitHub 토큰을 연결해 주세요');
+      return;
+    }
+    var chk = R.checkData(data);
+    if (chk.errors.length) { showCheck(chk); return; }
+    pubBusy = true; $('publishBtn').disabled = true;
+    try {
+      openDialog('사이트에 게시', stepHtml([{ s: 'run', html: 'GitHub에서 최신 race.js 확인 중…' }]), []);
+      var remote = await gh.readFile(), remoteData = null;
+      try { remoteData = OPS.parseRaceJs(remote.text); } catch (_) { remoteData = null; }
+
+      // 1) 다른 곳에서 게시된 변경이 있으면 합칠지 묻는다
+      if (remoteData && (!base || (remoteData.updatedAt || null) !== base.updatedAt)) {
+        var mg = OPS.merge3(base, data, remoteData);
+        if (mg.report.total) {
+          var pick = await openDialog('다른 곳에서 먼저 게시한 내용이 있어요',
+            '<p>저장소의 race.js에 이 작업본에 없는 변경이 있어요' + (remoteData.updatedAt ? ' (게시 ' + esc(new Date(remoteData.updatedAt).toLocaleString('ko-KR')) + ')' : '') + ':</p>' +
+            '<p><b>' + esc(OPS.describeMerge(mg.report)) + '</b></p>' +
+            (mg.report.conflicts.length ? '<p class="muted">양쪽에서 바뀐 항목 — 이 작업본 쪽을 남겨요:</p>' + listHtml(mg.report.conflicts, 'warn') : '') +
+            '<p class="muted">합치면 두 쪽의 기록이 모두 남습니다. 덮어쓰면 저장소에만 있던 변경은 사라져요(게시 기록에는 남음).</p>',
+            [{ v: 'merge', label: '합쳐서 게시', primary: true }, { v: 'overwrite', label: '이 작업본으로 덮어쓰기', danger: true }, { v: 'cancel', label: '취소' }]);
+          if (!pick) return;
+          if (pick === 'merge') {
+            snapshot('게시 전 합치기 직전', true);
+            data = mg.data; save(true); initSelects();
+          }
+        }
+      }
+
+      // 2) 검사 + 게시 내용 확인
+      chk = R.checkData(data);
+      if (chk.errors.length) { await showCheck(chk); return; }
+      var d = OPS.diff(base, data), pubDay = data.publishedThrough || 0;
+      var ok = await openDialog('이대로 게시할까요?',
+        '<dl class="d-sum"><dt>공개 범위</dt><dd>DAY ' + R.pad2(pubDay) + (pubDay ? ' (' + esc(R.fmtDate(R.dayDate(data.config, pubDay), true)) + ' 활동)까지' : ' — 출발 전') + '</dd>' +
+        '<dt>팀 · 기록</dt><dd>' + data.teams.length + '팀 · ' + data.ledger.length + '건</dd>' +
+        '<dt>지난 게시 대비</dt><dd>' + esc(d.total ? OPS.describeDiff(d) : '변경 없음 (그대로 다시 게시)') + '</dd>' +
+        '<dt>저장소</dt><dd>' + esc(conf.owner + '/' + conf.repo) + ' · ' + esc(conf.branch) + '</dd></dl>' +
+        (looksDemo() ? '<p class="f-warn">⚠ 데모 데이터처럼 보여요. 이대로 게시하면 자동 검사에서 막힙니다. 설정·백업 탭에서 [공식 race.js로 되돌리기]나 자동 백업 복원을 먼저 하세요.</p>' : '') +
+        (chk.warnings.length ? '<details class="d-warn"><summary>확인할 경고 ' + chk.warnings.length + '건 (게시는 가능)</summary>' + listHtml(chk.warnings, 'warn', 30) + '</details>' : '') +
+        '<p class="muted">게시하면 자동 검사를 거쳐 1~2분 안에 사이트에 반영돼요.</p>',
+        [{ v: 'go', label: '🚀 게시', primary: true }, { v: 'cancel', label: '취소' }]);
+      if (!ok) return;
+
+      // 3) 커밋
+      snapshot('게시 직전', true);
+      var out = clone(data); out.updatedAt = new Date().toISOString();
+      var msg = '운영 도구 게시: 공개 DAY ' + R.pad2(pubDay) + ' · 팀 ' + out.teams.length + ' · 기록 ' + out.ledger.length + '건' + (d.total ? ' (' + OPS.describeDiff(d) + ')' : '');
+      var steps = [{ s: 'run', html: '저장소에 기록하는 중…' }, { s: 'wait', html: '자동 검사 · 배포' }, { s: 'wait', html: '사이트 반영 확인' }];
+      var t0 = Date.now();
+      function show(extra) { openDialog('사이트에 게시', stepHtml(steps) + (extra || ''), extra === undefined ? [] : [{ v: 'ok', label: '닫기', primary: true }]); }
+      show();
+      var res;
+      try { res = await gh.writeFile(OPS.toRaceJs(out), remote.sha, msg); }
+      catch (err) {
+        steps[0] = { s: 'fail', html: esc(err.message) + (err.status === 409 ? ' — [🚀 바로 게시]를 다시 누르면 최신 내용과 합쳐서 게시해요.' : '') };
+        pubBusy = false; show(''); return;
+      }
+      data.updatedAt = out.updatedAt;
+      base = OPS.baseOf(out, { sha: res.sha });
+      save(true); renderAll();
+      steps[0] = { s: 'ok', html: '저장소에 기록됨' + (res.url ? ' · <a href="' + esc(res.url) + '" target="_blank" rel="noopener">변경 내용 보기</a>' : '') };
+      steps[1].s = 'run'; show();
+
+      // 4) 자동 검사(GitHub Actions) 결과 · 사이트 반영 확인 — 최대 6분
+      var site = siteBase(), runKnown = true, live = false, failed = null, runUrl = '';
+      while (Date.now() - t0 < 6 * 60e3) {
+        await sleep(4000);
+        if (runKnown && steps[1].s === 'run') {
+          try {
+            var run = await gh.runFor(res.commit);
+            if (run) {
+              runUrl = run.url;
+              if (run.status === 'completed') {
+                if (run.conclusion === 'success') steps[1] = { s: 'ok', html: '자동 검사 통과 · 배포 완료 (<a href="' + esc(run.url) + '" target="_blank" rel="noopener">기록</a>)' };
+                else {
+                  var where = null; try { where = await gh.failedStep(run.id); } catch (_) {}
+                  failed = where || run.conclusion;
+                  steps[1] = { s: 'fail', html: '자동 검사에서 막혔어요' + (where ? ': <b>' + esc(where) + '</b>' : '') + ' (<a href="' + esc(run.url) + '" target="_blank" rel="noopener">자세히</a>)' };
+                }
+              } else steps[1].html = '자동 검사 · 배포 중… <small class="muted">(' + elapsed(t0) + ')</small>';
+            }
+          } catch (err) {
+            if (err.status === 403 || err.status === 404) { runKnown = false; steps[1] = { s: 'skip', html: '자동 검사 진행 상황은 토큰 권한(Actions: Read-only)이 없어 건너뛰어요' }; }
+          }
+        }
+        if (failed) break;
+        if (site && !live) {
+          try {
+            var r = await fetch(site + 'data/race.js?check=' + Date.now(), { cache: 'no-store' });
+            if (r.ok) { var liveData = OPS.parseRaceJs(await r.text()); live = liveData.updatedAt === out.updatedAt; }
+          } catch (_) { /* 아직 반영 전이거나 네트워크 문제 */ }
+          if (live) {
+            if (steps[1].s === 'run') steps[1] = { s: 'ok', html: '자동 검사 통과 · 배포 완료' + (runUrl ? ' (<a href="' + esc(runUrl) + '" target="_blank" rel="noopener">기록</a>)' : '') };
+            steps[2] = { s: 'ok', html: '사이트에 반영됐어요 · ' + elapsed(t0) + ' 걸림' };
+            break;
+          }
+          steps[2] = { s: 'run', html: '사이트 반영 확인 중… <small class="muted">(' + elapsed(t0) + ')</small>' };
+        }
+        show();
+      }
+      pubBusy = false;
+      if (failed) {
+        steps[2] = { s: 'skip', html: '사이트는 이전 상태 그대로예요' };
+        show('<p class="muted">저장소에는 이번 게시본이 기록돼 있어요. 위 문제를 고친 뒤 다시 게시하면 됩니다. 원인을 모르겠으면 이 화면을 캡처해 공유해 주세요.</p>');
+      } else if (live) {
+        show('<div class="f-btns" style="margin-top:6px"><a class="btn small" href="' + esc(site) + '" target="_blank" rel="noopener">사이트 열기</a>' +
+          '<button class="btn small" type="button" id="dlgCopyLog">항해 일지 복사</button></div>');
+        var cl = $('dlgCopyLog');
+        if (cl) cl.onclick = function () { copy(R.dailyLogText(adminModelPublished(), Math.max(1, data.publishedThrough || 1))); };
+        toast('🚀 사이트에 반영됐어요');
+      } else {
+        steps[2] = { s: 'wait', html: '6분 안에 반영을 확인하지 못했어요. 몇 분 뒤 사이트를 새로고침해 보세요.' + (runUrl ? ' (<a href="' + esc(runUrl) + '" target="_blank" rel="noopener">진행 상황</a>)' : '') };
+        show('');
+      }
+    } catch (err) {
+      pubBusy = false;
+      openDialog('게시하지 못했어요', '<p>' + esc(err.message || String(err)) + '</p><p class="muted">사이트와 저장소는 바뀌지 않았어요.</p>');
+    } finally {
+      pubBusy = false; $('publishBtn').disabled = false; renderPubState();
+    }
+  }
+  function adminModelPublished() { return R.compute(clone(data)); }
+  // 데모 데이터(팀 id t1, 기록 id d1…)를 실수로 게시하려는지
+  function looksDemo() { return data.teams.some(function (t) { return /^t\d+$/.test(t.id); }) && data.ledger.some(function (e) { return /^d\d+$/.test(e.id); }); }
+
+  /* ---------------------------- 게시 기록 (GitHub) ---------------------------- */
+  $('ghHistLoad').addEventListener('click', function () {
+    var c = ghConf(), gh = OPS.GitHub({ owner: c.owner, repo: c.repo, branch: c.branch, token: c.token || undefined }), box = $('ghHist');
+    if (!c.owner || !c.repo) { box.innerHTML = '<li class="muted">저장소 계정·이름을 먼저 넣어 주세요.</li>'; return; }
+    box.innerHTML = '<li class="muted">불러오는 중…</li>';
+    gh.history(20).then(function (list) {
+      box.innerHTML = list.length ? list.map(function (h) {
+        return '<li><span><b>' + esc(new Date(h.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</b> ' + esc(h.message) +
+          ' <a class="muted" href="' + esc(h.url) + '" target="_blank" rel="noopener">보기</a></span><button class="btn small" type="button" data-ghsha="' + esc(h.sha) + '">불러오기</button></li>';
+      }).join('') : '<li class="muted">게시 기록이 없어요.</li>';
+    }).catch(function (err) { box.innerHTML = '<li class="muted">❌ ' + esc(err.message) + '</li>'; });
+  });
+  $('ghHist').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ghsha]'); if (!b) return;
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '작업본을 이 버전으로'; setTimeout(function () { b.classList.remove('arm'); b.textContent = '불러오기'; }, 3000); return; }
+    var c = ghConf(), gh = OPS.GitHub({ owner: c.owner, repo: c.repo, branch: c.branch, token: c.token || undefined });
+    b.disabled = true;
+    gh.readFile(b.dataset.ghsha).then(function (f) {
+      var obj = OPS.parseRaceJs(f.text);
+      snapshot('게시본 불러오기 전', true);
+      data = R.normalize(obj); undoStack = [];
+      save(); initSelects();
+      toast('그 버전을 작업본으로 불러왔어요. 사이트를 이 버전으로 되돌리려면 게시하세요.');
+    }).catch(function (err) { toast('⚠ ' + err.message); b.disabled = false; });
+  });
+
+  /* ---------------------------- 결과·정산 ---------------------------- */
+  function renderResults() {
+    var cfg = data.config, aw0 = cfg.awards || {}, pubModel = adminModelPublished(), aw = R.awards(pubModel);
+    $('awDate').textContent = R.fmtDate(R.parseISO(cfg.schedule.results), true) + ' 결과 발표일';
+    var warn = [];
+    var dupAw = aw.first.filter(function (r) { return aw.second.indexOf(r) >= 0; });
+    if (dupAw.length) warn.push(R.teamFull(dupAw[0].team) + '이(가) 우승과 준우승에 모두 지정되어 있어요. 하나를 고쳐 주세요.');
+    if ((data.publishedThrough || 0) < cfg.days) warn.push('공개 범위가 DAY ' + R.pad2(data.publishedThrough || 0) + '까지라 최종 순위가 아직 다 반영되지 않았어요. 결과 발표 전에 공개 범위를 DAY ' + R.pad2(cfg.days) + '로 올리고 게시하세요.');
+    $('awWarn').hidden = !warn.length; $('awWarn').innerHTML = warn.map(esc).join('<br>');
+    var snap = pubModel.snapshots[pubModel.maxDay], rows = snap ? snap.rows : [];
+    function teamOpts(sel, autoLabel, cur) {
+      sel.innerHTML = '<option value="">' + esc(autoLabel) + '</option>' + rows.map(function (r) {
+        return '<option value="' + esc(r.id) + '">' + r.rank + '위 · ' + esc(R.teamFull(r.team)) + ' (' + R.fmtLy(r.ly) + '광년)</option>';
+      }).join('');
+      sel.value = cur || '';
+    }
+    var autoFirst = rows.filter(function (r) { return r.rank === 1; });
+    teamOpts($('awFirst'), '자동 — ' + (autoFirst.length ? autoFirst.map(function (r) { return R.teamFull(r.team); }).join(', ') + (autoFirst.length > 1 ? ' (공동 1위)' : '') : '순위 공개 후 결정'), (aw0.first || [])[0]);
+    teamOpts($('awSecond'), '자동 — ' + (aw.manual.second ? '최종 순위 2위' : (aw.second.length ? aw.second.map(function (r) { return R.teamFull(r.team); }).join(', ') : (autoFirst.length > 1 ? '공동 1위라 자동 지정 없음' : '순위 공개 후 결정'))), (aw0.second || [])[0]);
+    var notes = [], seen = {};
+    data.ledger.filter(function (e) { return e.type === 'note'; }).forEach(function (e) {
+      var k = e.team + '|' + (e.member || '') + '|' + (e.target || '');
+      if (seen[k]) return; seen[k] = 1;
+      notes.push({ team: e.team, member: e.member || '', subject: e.target || '', day: e.day });
+    });
+    notes.sort(function (a, b) { return ((teamById(a.team) || {}).no - (teamById(b.team) || {}).no) || a.member.localeCompare(b.member); });
+    var bn = aw0.bestNote, curNote = '';
+    $('awNote').innerHTML = '<option value="">심사 전 (미정)</option>' + notes.map(function (n, i) {
+      if (bn && bn.team === n.team && (bn.member || '') === n.member && (bn.subject || '') === n.subject) curNote = String(i);
+      return '<option value="' + i + '">' + esc(R.teamLabel(teamById(n.team))) + ' · ' + esc(n.member || '?') + ' · ' + esc(n.subject || '과목 미기재') + ' (DAY ' + R.pad2(n.day) + ')</option>';
+    }).join('');
+    if (bn && bn.team && !curNote) { $('awNote').insertAdjacentHTML('beforeend', '<option value="keep">' + esc(R.teamLabel(teamById(bn.team)) + ' · ' + (bn.member || '') + ' · ' + (bn.subject || '')) + ' (지정됨)</option>'); curNote = 'keep'; }
+    $('awNote').value = curNote;
+    $('awNote')._notes = notes;
+    $('awHold').checked = !!aw0.hold;
+    var prizes = cfg.prizes || {};
+    function names(r) { return (r.team.members || []).filter(function (m) { return m.name; }).map(function (m, i) { return (i === 0 ? '👑 ' : '') + m.name; }).join(' · '); }
+    var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), live = today >= cfg.schedule.results;
+    $('awPreview').innerHTML = '<p class="aw-when">' + (aw0.hold ? '⏸ 발표 보류 중 — 사이트에 결과가 나타나지 않아요.' : (live ? '📢 결과 발표일이에요. 게시된 결과가 사이트에 표시됩니다.' : '🗓 ' + esc(R.fmtDate(R.parseISO(cfg.schedule.results), true)) + ' 0시부터 사이트에 아래처럼 표시돼요.')) + '</p>' +
+      '<ul class="aw-list">' +
+      '<li><span>🥇 종합 우승 · ' + (prizes.first || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.first.length ? aw.first.map(function (r) { return esc(R.teamFull(r.team)) + ' <small>' + esc(names(r)) + '</small>'; }).join('<br>') : '—') + '</b></li>' +
+      '<li><span>🥈 종합 준우승 · ' + (prizes.second || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.second.length ? aw.second.map(function (r) { return esc(R.teamFull(r.team)) + ' <small>' + esc(names(r)) + '</small>'; }).join('<br>') : '—') + '</b></li>' +
+      '<li><span>📝 우수 필기본 · ' + (prizes.bestNote || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.bestNote ? esc(aw.bestNote.member || R.teamFull(aw.bestNote.team)) + ' <small>' + esc(R.teamFull(aw.bestNote.team) + (aw.bestNote.subject ? ' · ' + aw.bestNote.subject : '')) + '</small>' : '심사 전') + '</b></li></ul>';
+  }
+  function setAwards(fn) {
+    var a = data.config.awards = clone(data.config.awards || { first: [], second: [], bestNote: null, hold: false });
+    fn(a); save(true); renderResults();
+  }
+  $('awFirst').addEventListener('change', function () { var v = this.value; setAwards(function (a) { a.first = v ? [v] : []; }); });
+  $('awSecond').addEventListener('change', function () { var v = this.value; setAwards(function (a) { a.second = v ? [v] : []; }); });
+  $('awNote').addEventListener('change', function () {
+    var v = this.value, n = this._notes || [];
+    if (v === 'keep') return;
+    setAwards(function (a) { a.bestNote = v === '' ? null : { team: n[+v].team, member: n[+v].member, subject: n[+v].subject }; });
+  });
+  $('awHold').addEventListener('change', function () { var v = this.checked; setAwards(function (a) { a.hold = v; }); });
+  $('exportXlsx').addEventListener('click', function () {
+    try {
+      var d = clone(data); d.publishedThrough = d.config.days;
+      var bytes = OPS.reportXlsx(d), now = new Date(Date.now() + 9 * 3600e3);
+      download('학점스텔라_정산_' + now.toISOString().slice(0, 10).replace(/-/g, '') + '_' + now.toISOString().slice(11, 16).replace(':', '') + '.xlsx', bytes,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      toast('엑셀 파일을 저장했어요');
+    } catch (err) { toast('⚠ 엑셀을 만들지 못했어요: ' + err.message); }
   });
 
   /* ---------------------------- utils ---------------------------- */
@@ -585,11 +1014,13 @@
   function renderAll() {
     var tab = (document.querySelector('.a-tabs [aria-selected="true"]') || {}).dataset;
     tab = tab ? tab.tab : 'entry';
-    if (tab === 'entry') renderEntrySide();
-    else if (tab === 'ledger') renderLedger();
+    // 팀 관리 탭에서 팀을 만들거나 고친 뒤에도 입력 칸의 팀·팀원 목록이 최신이 되도록
+    if (tab === 'entry') { fillTeamSelect(f.team); syncForm(); renderEntrySide(); }
+    else if (tab === 'ledger') { fillTeamSelect($('lTeam'), true); renderLedger(); }
     else if (tab === 'teams') renderTeams();
-    else if (tab === 'publish') renderPublish();
-    else if (tab === 'settings') renderSettings();
+    else if (tab === 'publish') { renderPublish(); renderPubState(); }
+    else if (tab === 'results') renderResults();
+    else if (tab === 'settings') { renderSettings(); renderGh(); renderHist(); }
   }
 
   /* boot */
@@ -602,4 +1033,5 @@
     if (st) { var b = document.querySelector('[data-tab="' + st + '"]'); if (b) b.click(); }
   } catch (_) {}
   $('saveState').textContent = readDraft() ? '작업본 불러옴' : '공식 데이터';
+  renderPubState();
 })();

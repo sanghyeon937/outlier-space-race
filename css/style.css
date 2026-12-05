@@ -457,6 +457,13 @@ h3 { font-size: 17px; font-weight: 700; }
 .award b { position: relative; display: block; font-size: clamp(26px, 3.6vw, 34px); font-weight: 800; margin: 4px 0 2px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .award.gold b { color: #ffd166; }
 .award small { position: relative; font-size: 13px; color: var(--muted); }
+/* 결과 발표일: 수상 팀 카드 */
+.awards.results .award { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.award.result b { font-size: clamp(20px, 2.4vw, 25px); margin-top: 8px; color: var(--text); word-break: keep-all; }
+.award.result.gold b { color: #ffd166; }
+.award.result b.tbd { font-size: 16px; color: var(--muted); font-weight: 600; }
+.award.result small { display: block; line-height: 1.5; }
+.award.result em { position: relative; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent); }
 @media (max-width: 640px) {
   .awards { grid-template-columns: 1fr; gap: 8px; }
   .award { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; text-align: left; padding: 15px 18px; }

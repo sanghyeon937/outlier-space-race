@@ -1417,6 +1417,7 @@ window.RACE_DATA = {
    "team": "t1",
    "type": "pvp",
    "target": "3팀 신고 · PC방 이용 인증",
+   "from": "t3",
    "pair": "pv1",
    "id": "d153",
    "pts": -50

@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 </noscript>
 <link rel="preload" as="image" href="assets/brand/title-logo.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -248,9 +248,9 @@
     <div class="sec-head">
       <p class="eyebrow">REWARDS</p>
       <h2>시상 · 일정</h2>
-      <p class="sec-sub">총상금 <b>200,000원</b> · 종합 부문과 우수 필기본 부문은 중복 수상할 수 있어요.</p>
+      <p class="sec-sub" id="awardsSub">총상금 <b>200,000원</b> · 종합 부문과 우수 필기본 부문은 중복 수상할 수 있어요.</p>
     </div>
-    <div class="awards">
+    <div class="awards" id="awardsGrid">
       <div class="award gold"><span class="award-rank">🥇 종합 우승</span><b>100,000원</b><small>최종 누적 포인트 1위</small></div>
       <div class="award silver"><span class="award-rank">🥈 종합 준우승</span><b>50,000원</b><small>최종 누적 포인트 2위</small></div>
       <div class="award note-award"><span class="award-rank">📝 우수 필기본</span><b>50,000원</b><small>완성도와 활용성 평가</small></div>
@@ -294,7 +294,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-<script src="js/engine.js?v=5"></script>
+<script src="js/engine.js?v=6"></script>
 <script>
   /* ?demo 로 데모 데이터 미리보기, 그 외에는 공식 데이터 */
   (function () {
@@ -303,6 +303,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=9" defer></script>
+<script src="js/app.js?v=10" defer></script>
 </body>
 </html>

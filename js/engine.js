@@ -90,7 +90,10 @@
       recruitStart: '2026-12-04', recruitEnd: '2026-12-05',
       matching: '2026-12-06', finalReview: '2026-12-16', results: '2026-12-18'
     },
-    links: { instagram: '', apply: '', openChat: '', site: '' }
+    links: { instagram: '', apply: '', openChat: '', site: '' },
+    prizes: { first: 100000, second: 50000, bestNote: 50000 },
+    // 최종 시상: 비워 두면 최종 순위로 자동 결정. 운영 도구 [결과·정산] 탭에서 직접 지정하거나 발표를 보류할 수 있다
+    awards: { first: [], second: [], bestNote: null, hold: false }
   };
 
   /* ------------------------------ utils ------------------------------ */
@@ -365,6 +368,140 @@
     return w;
   }
 
+  /* ------------------------------------------------------------------ *
+   * checkData(data) → { errors, warnings }
+   *  게시 전 데이터 검사 (운영 도구 [바로 게시]와 자동 검사(tests/)가 함께 사용)
+   *  errors   : 사이트가 깨지거나 점수가 틀어지는 문제 → 게시를 막는다
+   *  warnings : 규칙상 확인이 필요한 항목 (운영자가 경고를 무시하고 넣은 기록 등) → 알리기만 한다
+   * ------------------------------------------------------------------ */
+  function isISO(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var d = new Date(s + 'T00:00:00Z');
+    return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+  }
+  function isoAddDays(iso, n) { var d = parseISO(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function uniq(list) { var seen = {}; return list.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }); }
+
+  function checkData(raw) {
+    var errors = [], warnings = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: ['데이터가 비어 있거나 형식이 잘못되었습니다.'], warnings: [] };
+    ['teams', 'ledger'].forEach(function (k) { if (raw[k] !== undefined && !Array.isArray(raw[k])) errors.push(k + ' 항목은 목록이어야 합니다.'); });
+    if (raw.config !== undefined && (typeof raw.config !== 'object' || Array.isArray(raw.config))) errors.push('config 항목 형식이 잘못되었습니다.');
+    if (errors.length) return { errors: errors, warnings: warnings };
+    var data = normalize(raw), c = data.config;
+
+    // 대회 설정
+    if (!isISO(c.startDate)) errors.push('DAY 01 날짜 형식이 잘못되었습니다: ' + c.startDate);
+    if (c.startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.startTime)) errors.push('출발 시각은 HH:MM 형식이어야 합니다: ' + c.startTime);
+    if (!(c.days >= 1 && c.days <= 30 && c.days % 1 === 0)) errors.push('활동 일수는 1~30 사이 정수여야 합니다: ' + c.days);
+    if (!(c.goal > 0)) errors.push('목적지 광년이 잘못되었습니다: ' + c.goal);
+    if (!(c.pointsPerLy > 0)) errors.push('광년 환산 기준(pointsPerLy)이 잘못되었습니다.');
+    var sch = c.schedule || {}, keys = ['recruitStart', 'recruitEnd', 'matching', 'finalReview', 'results'];
+    var LBL = { recruitStart: '모집 시작', recruitEnd: '모집 마감', matching: '팀 매칭 발표', finalReview: '최종 검수', results: '결과 발표' };
+    var badDate = false;
+    keys.forEach(function (k) { if (!isISO(sch[k])) { errors.push('일정(' + LBL[k] + ') 날짜 형식이 잘못되었습니다: ' + sch[k]); badDate = true; } });
+    if (!badDate && isISO(c.startDate) && c.days >= 1) {
+      var end = isoAddDays(c.startDate, c.days - 1);
+      if (sch.recruitStart > sch.recruitEnd) warnings.push('모집 시작일이 모집 마감일보다 늦습니다.');
+      if (sch.matching > c.startDate) warnings.push('팀 매칭 발표가 레이스 시작보다 늦습니다.');
+      if (sch.finalReview <= end) warnings.push('최종 검수일(' + sch.finalReview + ')이 레이스 마지막 날(' + end + ')보다 빠르거나 같습니다.');
+      if (sch.results < sch.finalReview) warnings.push('결과 발표일이 최종 검수일보다 빠릅니다.');
+    }
+    if (data.publishedThrough !== null && !(data.publishedThrough >= 0 && data.publishedThrough <= c.days && data.publishedThrough % 1 === 0))
+      errors.push('공개 범위(DAY ' + data.publishedThrough + ')가 0~' + c.days + ' 범위를 벗어났습니다.');
+
+    // 팀
+    var ids = {}, nos = {}, names = {};
+    data.teams.forEach(function (t, i) {
+      if (!t || typeof t !== 'object') { errors.push((i + 1) + '번째 팀 형식이 잘못되었습니다.'); return; }
+      var lbl = t.no ? t.no + '팀' : (i + 1) + '번째 팀';
+      if (!t.id) errors.push(lbl + ': 팀 id가 없습니다.');
+      else if (ids[t.id]) errors.push(lbl + ': 팀 id가 다른 팀과 겹칩니다 (' + t.id + ').');
+      else ids[t.id] = t;
+      if (!(t.no >= 1 && t.no % 1 === 0)) errors.push(lbl + ': 팀 번호가 잘못되었습니다 (' + t.no + ').');
+      else if (nos[t.no]) warnings.push(t.no + '팀 번호를 두 팀이 같이 쓰고 있습니다.');
+      else nos[t.no] = 1;
+      if (t.members !== undefined && !Array.isArray(t.members)) { errors.push(lbl + ': 팀원 목록 형식이 잘못되었습니다.'); return; }
+      var ms = (t.members || []).filter(function (m) { return m && m.name; });
+      if (!ms.length) warnings.push(lbl + ': 팀원이 없습니다.');
+      ms.forEach(function (m) {
+        if (names[m.name]) warnings.push(m.name + ' 님이 ' + names[m.name] + '과 ' + lbl + '에 모두 있습니다.');
+        else names[m.name] = lbl;
+      });
+      if (t.ship && !SHIPS.some(function (sh) { return sh.id === t.ship; })) warnings.push(lbl + ': 알 수 없는 탐사선입니다 (' + t.ship + ').');
+      if (t.color && !/^#[0-9a-f]{6}$/i.test(t.color)) warnings.push(lbl + ': 팀 색 형식이 잘못되었습니다 (' + t.color + ').');
+    });
+
+    // 원장
+    var eids = {}, pairs = {};
+    data.ledger.forEach(function (e, i) {
+      if (!e || typeof e !== 'object') { errors.push('기록 #' + (i + 1) + ': 형식이 잘못되었습니다.'); return; }
+      var ty = TYPES[e.type], team = ids[e.team];
+      var at = 'DAY ' + e.day + ' ' + (team ? teamLabel(team) : (e.team || '?')) + ' ' + (ty ? ty.label : (e.type || '?'));
+      if (!e.id) errors.push(at + ': 기록 id가 없습니다.');
+      else if (eids[e.id]) errors.push(at + ': 기록 id가 겹칩니다 (' + e.id + ').');
+      else eids[e.id] = 1;
+      if (!ty) { errors.push(at + ': 알 수 없는 활동 유형입니다.'); return; }
+      if (!team) errors.push(at + ': 등록되지 않은 팀의 기록입니다 (' + e.team + ').');
+      if (!(+e.day >= 1 && +e.day <= c.days && +e.day % 1 === 0)) errors.push(at + ': 활동일이 DAY 1~' + c.days + ' 범위를 벗어났습니다.');
+      if (ty.unit && !(+e.qty > 0)) errors.push(at + ': 수량이 없습니다.');
+      if (e.pts !== undefined && (typeof e.pts !== 'number' || !isFinite(e.pts))) errors.push(at + ': 점수 형식이 잘못되었습니다 (' + e.pts + ').');
+      else if (!ty.custom && typeof e.pts === 'number') {
+        var expect = Math.round(ty.per * (ty.unit ? (+e.qty || 0) : 1));
+        if (e.pts !== expect) warnings.push(at + ': 저장된 점수(' + e.pts + '점)가 현재 규칙(' + expect + '점)과 다릅니다.');
+      }
+      if (e.pair) (pairs[e.pair] = pairs[e.pair] || []).push(e.type);
+      if (team) validate(data, e).forEach(function (w) { warnings.push(at + ': ' + w); });
+    });
+    Object.keys(pairs).forEach(function (k) {
+      var p = pairs[k];
+      if (p.length !== 2 || p.indexOf('pvp') < 0 || p.indexOf('pvp_loot') < 0) warnings.push('PVP 적발·신고 기록의 짝이 맞지 않습니다 (' + k + ').');
+    });
+
+    // 시상 설정
+    var aw = c.awards || {};
+    [].concat(aw.first || [], aw.second || []).forEach(function (id) { if (!ids[id]) errors.push('시상 설정에 등록되지 않은 팀이 있습니다 (' + id + ').'); });
+    if (aw.bestNote && aw.bestNote.team && !ids[aw.bestNote.team]) errors.push('우수 필기본 수상 팀이 등록되어 있지 않습니다.');
+    [].concat(aw.first || []).forEach(function (id) { if ([].concat(aw.second || []).indexOf(id) >= 0 && ids[id]) warnings.push(teamLabel(ids[id]) + '이(가) 우승과 준우승에 모두 지정되어 있습니다.'); });
+
+    // 실제로 순위를 계산해 본다
+    if (!errors.length) {
+      try {
+        compute(raw).snapshots.forEach(function (s) {
+          s.rows.forEach(function (r) { if (!isFinite(r.points) || !isFinite(r.ly)) throw new Error(teamLabel(r.team) + ' DAY ' + s.day + ' 점수가 숫자가 아닙니다'); });
+        });
+      } catch (err) { errors.push('순위 계산 중 오류: ' + err.message); }
+    }
+    return { errors: uniq(errors), warnings: uniq(warnings) };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * awards(model) → 최종 시상 결과
+   *  config.awards 에 운영자가 지정한 값이 있으면 그것을, 없으면 마지막 공개일의 순위를 쓴다.
+   *  공동 1위가 나오면 준우승은 자동으로 정하지 않는다 (운영진이 지정)
+   * ------------------------------------------------------------------ */
+  function awards(model) {
+    var cfg = model.config, a = cfg.awards || {}, snap = model.snapshots[model.maxDay];
+    var out = { day: model.maxDay, first: [], second: [], bestNote: null, hold: !!a.hold, manual: { first: false, second: false },
+      prizes: cfg.prizes || DEFAULT_CONFIG.prizes };
+    if (!snap || !model.maxDay || !snap.rows.length) return out;
+    function pick(ids) { return [].concat(ids || []).map(function (id) { return snap.byId[id]; }).filter(Boolean); }
+    var mf = pick(a.first), ms = pick(a.second);
+    out.manual.first = mf.length > 0; out.manual.second = ms.length > 0;
+    out.first = mf.length ? mf : snap.rows.filter(function (r) { return r.rank === 1; });
+    if (ms.length) out.second = ms;
+    else if (out.first.length === 1) {
+      var rest = snap.rows.filter(function (r) { return out.first.indexOf(r) < 0; });
+      if (rest.length) out.second = rest.filter(function (r) { return r.rank === rest[0].rank; });
+    }
+    var bn = a.bestNote;
+    if (bn && bn.team) {
+      var team = model.teams.filter(function (t) { return t.id === bn.team; })[0];
+      if (team) out.bestNote = { team: team, member: bn.member || '', subject: bn.subject || '' };
+    }
+    return out;
+  }
+
   /* 카카오톡 오픈채팅방용 일일 항해 일지 */
   function dailyLogText(model, day) {
     var s = model.snapshots[day], cfg = model.config;
@@ -396,7 +533,7 @@
 
   root.Race = {
     TYPES: TYPES, ZONES: ZONES, SHIPS: SHIPS, shipOf: shipOf, DEFAULT_CONFIG: DEFAULT_CONFIG,
-    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints,
+    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints, checkData: checkData, awards: awards, isISO: isISO,
     dailyLogText: dailyLogText, teamLabel: teamLabel, teamFull: teamFull,
     fmtLy: fmtLy, fmtPts: fmtPts, fmtDate: fmtDate, dayDate: dayDate, parseISO: parseISO, pad2: pad2, round1: round1
   };

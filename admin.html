@@ -8,15 +8,17 @@
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/admin.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/admin.css?v=10">
 </head>
 <body class="admin">
 <header class="topbar">
   <a class="brand" href="index.html" target="_blank" rel="noopener"><img class="brand-mark" src="assets/brand/outlier-mark.webp" alt="" width="540" height="303"><img class="brand-word" src="assets/brand/outlier-wordmark.webp" alt="OUTLIER" width="706" height="60"><b>관제 센터</b></a>
   <div class="a-actions">
     <span class="muted" id="saveState">—</span>
-    <button class="btn small primary" id="exportJs">⬇ race.js 내보내기</button>
+    <span class="pub-state" id="pubState"></span>
+    <button class="btn small primary" id="publishBtn" type="button">🚀 바로 게시</button>
+    <button class="btn small" id="exportJs" type="button">race.js 내보내기</button>
     <button class="btn small" id="exportJson">JSON</button>
     <label class="btn small">불러오기<input type="file" id="importFile" accept=".js,.json,application/json,text/javascript" hidden></label>
   </div>
@@ -28,8 +30,9 @@
   <button role="tab" data-tab="entry" aria-selected="true">기록 입력</button>
   <button role="tab" data-tab="ledger">원장</button>
   <button role="tab" data-tab="teams">팀 관리</button>
-  <button role="tab" data-tab="publish">항해 일지·공개</button>
-  <button role="tab" data-tab="settings">설정</button>
+  <button role="tab" data-tab="publish">항해 일지·게시</button>
+  <button role="tab" data-tab="results">결과·정산</button>
+  <button role="tab" data-tab="settings">설정·백업</button>
 </nav>
 
 <main class="a-main">
@@ -150,12 +153,13 @@
         <p class="note" style="margin-top:4px">한 줄에 하나씩. 항해 일지에 그대로 추가됩니다. (예: 3팀, 특별 웜홀 보너스 획득)</p>
         <label>일지 날짜<select id="nDay"></select></label>
         <textarea id="nText" rows="5" placeholder="오늘의 탐사 기록에 추가할 문장"></textarea>
-        <h3 style="margin-top:22px">배포 순서</h3>
+        <h3 style="margin-top:22px">사이트에 게시</h3>
+        <div class="pub-box" id="pubBox"></div>
         <ol class="steps">
           <li>인증 검수 후 <b>기록 입력</b> 탭에서 포인트를 입력</li>
           <li>공개 범위를 전날 활동일로 설정</li>
-          <li><b>race.js 내보내기</b> → 저장소의 <code>data/race.js</code>를 교체해 업로드</li>
-          <li>아래 항해 일지를 복사해 오픈채팅방에 공지</li>
+          <li><b>🚀 바로 게시</b> → 자동 검사를 통과하면 1~2분 안에 사이트에 반영</li>
+          <li>오른쪽 항해 일지를 복사해 오픈채팅방에 공지</li>
         </ol>
       </div>
       <div class="panel">
@@ -165,9 +169,71 @@
     </div>
   </section>
 
+  <!-- 결과·정산 -->
+  <section class="a-tab" id="tab-results" hidden>
+    <div class="a-grid">
+      <div class="panel a-form">
+        <h3>최종 시상</h3>
+        <p class="note" style="margin-top:0">비워 두면 <b>공개 범위 마지막 날의 순위</b>로 자동 결정됩니다. 공개 사이트에는 <b id="awDate">결과 발표일</b> 0시부터 시상 결과가 자동으로 나타납니다.</p>
+        <div class="f-warn" id="awWarn" hidden></div>
+        <label>🥇 종합 우승<select id="awFirst"></select></label>
+        <label>🥈 종합 준우승<select id="awSecond"></select></label>
+        <label>📝 우수 필기본 <small class="muted">(제출된 필기본 중에서 선택)</small><select id="awNote"></select></label>
+        <label class="check"><input type="checkbox" id="awHold"><span>결과 발표 보류 <small class="muted">— 켜 두면 결과 발표일이 지나도 사이트에 결과를 띄우지 않아요</small></span></label>
+        <div class="aw-preview" id="awPreview"></div>
+        <p class="note" style="margin:0">바꾼 뒤 <b>🚀 바로 게시</b>를 눌러야 사이트에 반영됩니다.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>정산·보고용 엑셀</h3><button class="btn small primary" id="exportXlsx" type="button">📊 엑셀 내보내기</button></div>
+        <p class="note" style="margin-top:0">입력된 모든 기록(공개 범위와 상관없이 DAY 전체)으로 만듭니다. 엑셀·한셀·구글 시트·Numbers에서 열 수 있어요.</p>
+        <ul class="sheet-list">
+          <li><b>최종 순위</b>팀별 광년·총점·공부 시간·필기본·보너스·PVP·패널티·수상</li>
+          <li><b>상금 정산</b>부문별 수상 팀·수상자·상금·1인당 금액(참고)</li>
+          <li><b>팀원별 공부</b>팀원마다 총 공부 시간, 점수, 필기본 과목, DAY별 시간</li>
+          <li><b>일별 점수 · 누적 광년</b>팀마다 하루하루 얻은 점수와 위치</li>
+          <li><b>필기본 목록</b>우수 필기본 심사용 — 날짜·팀·작성자·과목</li>
+          <li><b>전체 기록</b>원장 전체 (검수·감사용)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- 설정 -->
   <section class="a-tab" id="tab-settings" hidden>
-    <div class="panel a-form" style="max-width:640px">
+    <div class="a-grid">
+    <div class="panel a-form">
+      <h3>GitHub 연결 <small class="muted">(🚀 바로 게시)</small></h3>
+      <p class="note" style="margin-top:0">한 번만 설정하면 이 기기에서 버튼 하나로 사이트에 게시할 수 있어요. 토큰은 <b>이 브라우저에만</b> 저장되고 다른 곳으로 보내지 않습니다(GitHub 제외).</p>
+      <ol class="steps">
+        <li>저장소 주인 계정으로 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 엽니다.</li>
+        <li>Token name은 <code>학점스텔라 게시</code>, Expiration은 대회가 끝난 뒤로(예: 30일) 정합니다.</li>
+        <li>Repository access → <b>Only select repositories</b> → <code id="ghRepoHint">outlier-space-race</code>만 고릅니다.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. 선택: <b>Actions: Read-only</b>를 켜면 자동 검사 결과를 바로 알려줘요.</li>
+        <li>[Generate token]을 눌러 나온 토큰(<code>github_pat_…</code>)을 아래에 붙여넣습니다.</li>
+      </ol>
+      <div class="f-row">
+        <label>저장소 계정<input id="ghOwner" autocomplete="off" spellcheck="false"></label>
+        <label>저장소 이름<input id="ghRepo" autocomplete="off" spellcheck="false"></label>
+        <label>브랜치<input id="ghBranch" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <label>토큰<input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <label class="check"><input type="checkbox" id="ghRemember" checked><span>이 기기에 기억하기 <small class="muted">— 공용 PC라면 끄세요(브라우저를 닫으면 지워짐)</small></span></label>
+      <div class="f-btns"><button class="btn primary" type="button" id="ghSave">저장하고 연결 확인</button><button class="btn" type="button" id="ghForget">토큰 지우기</button></div>
+      <p class="gh-status" id="ghStatus"></p>
+    </div>
+
+    <div class="a-side">
+    <div class="panel a-form">
+      <h3>자동 백업 <small class="muted">(이 브라우저)</small></h3>
+      <p class="note" style="margin-top:0">작업 내용은 10분마다, 그리고 불러오기·되돌리기·합치기·게시처럼 큰 작업 직전에 자동으로 백업돼요. 최근 20개까지 보관합니다.</p>
+      <ul class="hist" id="histList"></ul>
+      <h3 style="margin-top:8px">게시 기록 <small class="muted">(GitHub)</small></h3>
+      <p class="note" style="margin-top:0">게시할 때마다 저장소에 버전이 남아요. 브라우저 데이터가 지워지거나 다른 기기에서 열어도 마지막 게시본에서 이어서 작업할 수 있고, 예전 게시본을 불러와 되돌릴 수도 있어요.</p>
+      <div class="f-btns"><button class="btn" type="button" id="ghHistLoad">게시 기록 보기</button></div>
+      <ul class="hist" id="ghHist"></ul>
+    </div>
+
+    <div class="panel a-form">
       <h3>대회 설정</h3>
       <div class="f-row">
         <label>DAY 01 날짜<input type="date" id="sStart"></label>
@@ -181,20 +247,24 @@
       <div class="f-btns"><button class="btn primary" type="button" id="saveSettings">설정 저장</button></div>
       <hr class="a-hr">
       <h3>작업본 관리</h3>
-      <p class="note">입력 내용은 이 브라우저에 자동 저장됩니다. 다른 기기에서 이어서 작업하려면 race.js를 내보내고 불러오세요.</p>
+      <p class="note">입력 내용은 이 브라우저에 자동 저장됩니다. 게시하면 다른 기기에서도 운영 도구를 열면 게시본에서 이어서 작업할 수 있어요. 게시 없이 옮기려면 JSON으로 내보내고 불러오세요.</p>
       <div class="f-btns">
         <button class="btn" type="button" id="loadDemo">데모 데이터 불러오기</button>
         <button class="btn" type="button" id="resetOfficial">공식 race.js로 되돌리기</button>
       </div>
     </div>
+    </div>
+    </div>
   </section>
 </main>
 
+<dialog class="a-dialog" id="aDialog" aria-labelledby="aDialogTitle"><div id="aDialogBody"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=9"></script>
-<script src="js/teams.js?v=9"></script>
-<script src="data/race.js"></script>
-<script src="js/admin.js?v=9"></script>
+<script src="js/engine.js?v=10"></script>
+<script src="js/ops.js?v=10"></script>
+<script src="js/teams.js?v=10"></script>
+<script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
+<script src="js/admin.js?v=10"></script>
 </body>
 </html>

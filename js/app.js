@@ -518,6 +518,9 @@
   var endIso = isoAdd(cfg.startDate, cfg.days - 1);
   var st = String(cfg.startTime || '00:00').split(':').map(Number), startMs = kstMs(cfg.startDate, st[0] || 0, st[1] || 0);
   var startLabel = (st[0] || st[1]) ? ' ' + R.pad2(st[0] || 0) + ':' + R.pad2(st[1] || 0) : '';
+  // 최종 시상: 결과 발표일부터 자동 공개 (운영 도구에서 '발표 보류'를 켜면 숨김)
+  var AW = R.awards(model), resultsReady = hasTeams && model.maxDay > 0 && !AW.hold && AW.first.length > 0;
+  var resultsSub = resultsReady ? '🏆 종합 우승 ' + AW.first.map(function (r) { return R.teamFull(r.team); }).join(' · ') + ' — 축하합니다!' : '';
 
   function tickClock() {
     var now = Date.now(), phase, label, title, target = 0, sub = '';
@@ -532,7 +535,7 @@
         : (dn < cfg.days ? '다음 탐사 현황 공개: 내일 12:00' : '오늘이 마지막 탐사일입니다!');
     }
     else if (now < kstMs(sch.results)) { phase = 'review'; label = '최종 검수 중'; title = '최종 결과 발표까지'; target = kstMs(sch.results); sub = '점수 검수와 필기본 심사를 진행하고 있습니다.'; }
-    else { phase = 'done'; label = '탐사 종료'; title = '모든 선원 여러분, 수고하셨습니다.'; sub = '종강을 축하합니다!'; }
+    else { phase = 'done'; label = '탐사 종료'; title = '모든 선원 여러분, 수고하셨습니다.'; sub = resultsSub || '종강을 축하합니다!'; }
     $('clockLabel').textContent = label;
     $('clockTitle').textContent = title;
     $('clockTime').innerHTML = target > now ? units(target - now) : '<span class="done">GOOD LUCK, OUTLIERS.</span>';
@@ -555,6 +558,7 @@
     var racing = phase === 'race' || phase === 'review' || phase === 'done';
     if (phase === 'recruit') h += '<a class="btn primary" href="#apply" id="ctaApply">📩 탑승 신청하기</a>';
     if (chat && (phase === 'matching' || phase === 'race')) h += '<a class="btn primary" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 오픈채팅방 ' + (phase === 'race' ? '인증하러 가기' : '입장') + '</a>';
+    if (phase === 'done' && resultsReady) h += '<a class="btn primary" href="#awards">🏆 최종 결과 보기</a>';
     if (!racing) {   // 레이스가 시작되면 현황이 바로 아래에 있으므로 이동 버튼은 생략
       h += '<a class="btn' + (h ? '' : ' primary') + '" href="#rules">규칙 보기</a>';
       h += '<a class="btn opt" href="#race">탐사 지도</a>';
@@ -655,6 +659,30 @@
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
     $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][0] + ' 인증 양식을 복사했어요. 오픈채팅방에 붙여넣으세요!'); });
     select(0);
+  })();
+
+  (function results() {
+    if (phase !== 'done' || !hasTeams || !model.maxDay) return;
+    var sub = $('awardsSub'), grid = $('awardsGrid'), pz = AW.prizes;
+    if (!resultsReady) { sub.innerHTML = '🏆 최종 결과 발표를 준비하고 있어요. 조금만 기다려 주세요!'; return; }
+    function won(n) { return (+n || 0).toLocaleString('ko-KR') + '원'; }
+    function crew(t) {
+      return (t.members || []).filter(function (m) { return m.name; }).map(function (m, i) { return (i === 0 ? '👑 ' : '') + esc(m.name); }).join(' · ');
+    }
+    function teamCard(cls, title, prize, rows, empty) {
+      return '<div class="award result ' + cls + '"><span class="award-rank">' + title + ' · ' + won(prize) + '</span>' +
+        (rows.length ? rows.map(function (r) {
+          return '<b>' + esc(R.teamFull(r.team)) + '</b><small>' + crew(r.team) + ' · ' + R.fmtLy(r.ly) + '광년</small>';
+        }).join('') + (rows.length > 1 ? '<em>공동 수상</em>' : '') : '<b class="tbd">' + empty + '</b>') + '</div>';
+    }
+    var bn = AW.bestNote;
+    grid.classList.add('results');
+    grid.innerHTML = teamCard('gold', '🥇 종합 우승', pz.first, AW.first, '') +
+      teamCard('silver', '🥈 종합 준우승', pz.second, AW.second, '운영진 발표 예정') +
+      '<div class="award result note-award"><span class="award-rank">📝 우수 필기본 · ' + won(pz.bestNote) + '</span>' +
+      (bn ? '<b>' + esc(bn.member || R.teamFull(bn.team)) + '</b><small>' + esc(R.teamFull(bn.team)) + (bn.subject ? ' · ' + esc(bn.subject) : '') + '</small>'
+          : '<b class="tbd">심사 결과 발표 예정</b>') + '</div>';
+    sub.innerHTML = '🏆 <b>최종 결과 발표!</b> DAY ' + R.pad2(model.maxDay) + ' 최종 순위 기준 · 모든 선원 여러분 수고하셨습니다.';
   })();
 
   (function timeline() {

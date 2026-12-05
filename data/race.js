@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T15:48:03.506Z",
+  "updatedAt": "2026-12-05T15:52:44.537Z",
   "publishedThrough": 0,
   "config": {
     "startDate": "2026-12-06",
@@ -124,7 +124,7 @@ window.RACE_DATA = {
       "id": "tmxa93dsp6aub",
       "no": 5,
       "name": "아칼리를 잘하면 공부도 잘한다",
-      "slogan": " 학점은 노력의 결과이다",
+      "slogan": "학점은 노력의 결과이다",
       "ship": "smile",
       "color": "#ffa94d",
       "members": [

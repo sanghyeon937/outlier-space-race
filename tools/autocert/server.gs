@@ -113,7 +113,7 @@ function submit_(req, env, me, rows, C) {
   if (kind === 'study') {
     var k = C.kst(now);
     errs = C.checkStudy({ start: req.start, end: req.end, minutes: req.minutes },
-      { nowMin: k.min, others: live.filter(function (r) { return r.kind === 'study' && +r.day === day; }) });
+      { nowMin: k.min, minStart: C.minStart(race, day), others: live.filter(function (r) { return r.kind === 'study' && +r.day === day; }) });
     if (photos.length !== 3) errs.push('타임스탬프 사진 3장(시작·중간·종료)을 모두 올려 주세요.');
   } else {
     errs = C.checkNote({ subject: req.subject }, { subjects: live.filter(function (r) { return r.kind === 'note'; }).map(function (r) { return r.subject; }) });

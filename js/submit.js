@@ -223,7 +223,7 @@
     var today = mine.filter(function (x) { return +x.day === day && x.status !== 'rejected'; });
     if (kind === 'study') {
       body.subject = $('subject').value.trim(); body.start = $('start').value; body.end = $('end').value; body.minutes = +$('minutes').value || 0;
-      errs = C.checkStudy(body, { nowMin: C.kst(Date.now()).min, others: today.filter(function (x) { return x.kind === 'study'; }) });
+      errs = C.checkStudy(body, { nowMin: C.kst(Date.now()).min, minStart: C.minStart(cfg, day), others: today.filter(function (x) { return x.kind === 'study'; }) });
       if (photos.study.some(function (p) { return !p; })) errs.push('타임스탬프 사진 3장(시작·중간·종료)을 모두 올려 주세요.');
       body.photos = photos.study;
     } else {

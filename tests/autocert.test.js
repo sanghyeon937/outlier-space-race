@@ -122,6 +122,19 @@ test('기록 반영: 하루 8시간 한도·필기본 과목 중복·없는 팀'
   assert(r.report.skipped.some(x => x.sub.id === 'c' && x.why.includes('이미')), '운영진이 카톡으로 입력한 같은 과목 필기본과도 겹침 확인');
   assert(r.report.skipped.some(x => x.sub.id === 'x' && x.why.includes('팀이 없어요')));
 });
+test('DAY 01은 출발 시각(12:00) 이후 시작한 공부만', () => {
+  const cfg = raceData().config;
+  assert.strictEqual(C.minStart(cfg, 1), 720); assert.strictEqual(C.minStart(cfg, 2), 0);
+  const f = { start: '11:30', end: '13:00', minutes: 60 };
+  assert.ok(C.checkStudy(f, { minStart: C.minStart(cfg, 1) }).some(x => x.includes('DAY 01은')));
+  assert.strictEqual(C.checkStudy(f, { minStart: C.minStart(cfg, 2) }).length, 0);
+  assert.strictEqual(C.checkStudy({ start: '12:00', end: '13:00', minutes: 60 }, { minStart: 720 }).length, 0);
+  const rd = t => ({ ok: true, timestamp: true, date: '2026-12-06', time: t, studying: true });
+  const d1 = C.decide({ kind: 'study', day: 1, start: '11:30', end: '13:00', minutes: 60 }, [rd('11:30'), rd('12:15'), rd('13:00')], { cfg });
+  assert.strictEqual(d1.status, 'flagged'); assert.ok(d1.reasons[0].includes('DAY 01은'));
+  const ok = C.decide({ kind: 'study', day: 1, start: '12:10', end: '13:40', minutes: 90 }, [rd('12:10'), rd('12:50'), rd('13:40')], { cfg });
+  assert.strictEqual(ok.status, 'approved', ok.reasons.join());
+});
 test('인증 페이지 시작 DAY 전 제출(시험 제출 등)은 기록에 넣지 않음', () => {
   const d = raceData(); d.config.certFrom = 4;
   const r = C.syncLedger(d, [sub('early', { day: 3 }), sub('ok4', { day: 4, member: '다' })], 4);

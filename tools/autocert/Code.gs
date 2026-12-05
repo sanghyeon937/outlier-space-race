@@ -42,6 +42,11 @@
     var end = utcOf(cfg.startDate) - KST + cfg.days * DAY_MS - 1000;   // 마지막 날 23:59:59
     return { start: start, end: end };
   }
+  // 그날 인정되는 가장 이른 공부 시작(분): DAY 01은 출발 시각, 나머지는 0시
+  function minStart(cfg, day) {
+    if (+day !== 1) return 0;
+    var st = hm(cfg.startTime || '00:00'); return isNaN(st) ? 0 : st;
+  }
   // 접수 시각 → DAY 번호 (기간 밖이면 0)
   function dayOf(cfg, ms) {
     var w = raceWindow(cfg);
@@ -67,6 +72,7 @@
     var e = [], s = hm(form.start), t = hm(form.end), m = +form.minutes;
     if (isNaN(s) || isNaN(t)) { e.push('시작·종료 시각을 입력하세요.'); return e; }
     if (t <= s) e.push('종료 시각이 시작 시각보다 늦어야 해요. (자정을 넘긴 공부는 나눠서 인증하세요)');
+    if (ctx.minStart && s < ctx.minStart) e.push('DAY 01은 출발 시각(' + fmtHM(ctx.minStart) + ') 이후에 시작한 공부만 인정돼요.');
     if (!(m >= STEP_MIN) || m % STEP_MIN) e.push('순공부 시간은 30분 단위로 골라 주세요.');
     else if (t > s && m > t - s) e.push('순공부 시간(' + fmtDur(m) + ')이 시작~종료 사이(' + fmtDur(t - s) + ')보다 길어요.');
     if (ctx.nowMin != null && t > ctx.nowMin + 5) e.push('종료 시각이 아직 오지 않았어요. 공부를 마친 뒤 인증하세요.');
@@ -107,7 +113,9 @@
       else if (!readings.some(function (r) { return r.notes; })) why.push('필기본(직접 쓴 필기) 사진으로 보이지 않아요.');
       return { status: why.length ? 'flagged' : 'approved', reasons: why };
     }
-    var s = hm(sub.start), t = hm(sub.end), times = [];
+    var s = hm(sub.start), t = hm(sub.end), times = [], ms = minStart(cfg, sub.day);
+    if (ms && s < ms) why.push('DAY 01은 출발 시각(' + fmtHM(ms) + ') 이후에 시작한 공부만 인정돼요. (적은 시작 ' + sub.start + ')');
+    else if (ms && times0Early(readings, ms)) why.push('시작 사진 시각이 출발 시각(' + fmtHM(ms) + ')보다 일러요.');
     for (var i = 0; i < 3; i++) {
       var r = readings[i], lb = PHOTO_LABEL[i] + ' 사진';
       times[i] = null;
@@ -123,6 +131,10 @@
     if (times[1] != null && (times[1] < s - TOL_MIN || times[1] > t + TOL_MIN)) why.push('중간 사진 ' + fmtHM(times[1]) + '이 공부 시간(' + sub.start + '~' + sub.end + ') 밖이에요.');
     if (times[0] != null && times[2] != null && +sub.minutes > times[2] - times[0] + TOL_MIN) why.push('사진 기준 공부 시간(' + fmtDur(Math.max(0, times[2] - times[0])) + ')보다 적은 순공부 시간(' + fmtDur(+sub.minutes) + ')이 길어요.');
     return { status: why.length ? 'flagged' : 'approved', reasons: why };
+  }
+  function times0Early(readings, ms) {
+    var r = readings && readings[0], tm = r && r.ok && r.timestamp ? hm(r.time) : NaN;
+    return !isNaN(tm) && tm < ms - TOL_MIN;
   }
   // 같은 사진 다시 쓰기 찾기
   //  - 한 제출 안에서 같은 사진을 여러 칸에 올린 경우
@@ -214,7 +226,7 @@
     CAP_MIN: CAP_MIN, STEP_MIN: STEP_MIN, TOL_MIN: TOL_MIN, PHOTO_LABEL: PHOTO_LABEL,
     hm: hm, fmtHM: fmtHM, fmtDur: fmtDur, kst: kst, pad2: pad2,
     raceWindow: raceWindow, dayOf: dayOf, dayISO: dayISO, dayLabel: dayLabel, revealDay: revealDay,
-    checkStudy: checkStudy, checkNote: checkNote, normSubject: normSubject,
+    checkStudy: checkStudy, minStart: minStart, checkNote: checkNote, normSubject: normSubject,
     hamming: hamming, decide: decide, findDupes: findDupes,
     entryIdOf: entryIdOf, syncLedger: syncLedger, autoBonuses: autoBonuses
   };
@@ -335,7 +347,7 @@ function submit_(req, env, me, rows, C) {
   if (kind === 'study') {
     var k = C.kst(now);
     errs = C.checkStudy({ start: req.start, end: req.end, minutes: req.minutes },
-      { nowMin: k.min, others: live.filter(function (r) { return r.kind === 'study' && +r.day === day; }) });
+      { nowMin: k.min, minStart: C.minStart(race, day), others: live.filter(function (r) { return r.kind === 'study' && +r.day === day; }) });
     if (photos.length !== 3) errs.push('타임스탬프 사진 3장(시작·중간·종료)을 모두 올려 주세요.');
   } else {
     errs = C.checkNote({ subject: req.subject }, { subjects: live.filter(function (r) { return r.kind === 'note'; }).map(function (r) { return r.subject; }) });

@@ -139,3 +139,22 @@ a { color: var(--accent-2); }
 .aw-list span { font-size: 12px; color: var(--muted); }
 .aw-list b { font-size: 15px; }
 .aw-list small { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+
+/* 📸 자동 인증 탭 */
+.ac-list { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.ac-item { padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.ac-item header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; }
+.ac-item p { margin: 0; font-size: 13.5px; color: var(--soft); }
+.ac-why { margin: 0; padding-left: 18px; font-size: 12.5px; color: #ffd9a0; }
+.ac-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ac-photos figure { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.ac-ph { aspect-ratio: 3 / 4; border-radius: 8px; background: rgba(255, 255, 255, .04); display: grid; place-items: center; overflow: hidden; font-size: 11px; color: var(--muted); }
+.ac-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ac-ph a { display: block; width: 100%; height: 100%; }
+.ac-photos figcaption { font-size: 11.5px; color: var(--muted); text-align: center; }
+.ac-pins code { font-size: 13px; letter-spacing: .08em; }
+.st { flex: 0 0 auto; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); white-space: nowrap; }
+.st.ok { background: rgba(94, 240, 160, .15); color: var(--good); }
+.st.warn { background: rgba(255, 181, 71, .15); color: var(--accent); }
+.st.bad { background: rgba(255, 107, 127, .15); color: var(--danger); }
+.st.wait { color: var(--soft); }

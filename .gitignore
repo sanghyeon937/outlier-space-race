@@ -4,3 +4,6 @@
 
 # 테스트 스크린샷이 루트에 섞여 올라가지 않게
 /*.png
+
+# 자동 검사 설정(관리자 키 포함) — 이 Mac에만
+tools/autocert/config.local.json

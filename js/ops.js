@@ -88,7 +88,7 @@
     startDate: 'DAY 01 날짜', startTime: '출발 시각', days: '활동 일수', scheduleRev: '',
     'schedule.recruitStart': '모집 시작일', 'schedule.recruitEnd': '모집 마감일', 'schedule.matching': '팀 매칭일',
     'schedule.finalReview': '최종 검수일', 'schedule.results': '결과 발표일',
-    'links.instagram': '인스타그램 계정', 'links.openChat': '오픈채팅방 주소', 'links.site': '사이트 주소',
+    'links.instagram': '인스타그램 계정', 'links.openChat': '오픈채팅방 주소', 'links.site': '사이트 주소', 'links.certApi': '인증 서버 주소',
     'prizes.first': '우승 상금', 'prizes.second': '준우승 상금', 'prizes.bestNote': '우수 필기본 상금',
     'awards.first': '종합 우승', 'awards.second': '종합 준우승', 'awards.bestNote': '우수 필기본', 'awards.hold': '결과 발표 보류'
   };

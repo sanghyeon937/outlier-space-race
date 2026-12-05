@@ -212,7 +212,7 @@
     <div class="sec-head">
       <p class="eyebrow">TRANSMISSION</p>
       <h2>인증 방법</h2>
-      <p class="sec-sub"><b>팀장</b>이 팀원 기록까지 합산해서 공식 오픈채팅방에 <b>팀 일일 인증</b>을 올리면 끝!</p>
+      <p class="sec-sub" id="verifySub"><b>팀장</b>이 팀원 기록까지 합산해서 공식 오픈채팅방에 <b>팀 일일 인증</b>을 올리면 끝!</p>
     </div>
     <div class="verify-grid">
       <div>
@@ -223,14 +223,14 @@
         </ol>
         <ul class="checks">
           <li>날짜·시간이 찍히는 <b>타임스탬프 카메라</b>로 촬영해요.</li>
-          <li>팀원은 사진을 <b>팀장</b>에게 보내고, 팀장이 3명 기록과 점수를 합산해 <b>하루 한 번</b> 올려요.</li>
+          <li id="verifyHow">팀원은 사진을 <b>팀장</b>에게 보내고, 팀장이 3명 기록과 점수를 합산해 <b>하루 한 번</b> 올려요.</li>
           <li>식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>30분 = 5점</small></li>
           <li>필기본은 <b>전공과목당 1건</b>만 인정돼요. <small>같은 과목 중복 제출 불가</small></li>
           <li>매일 <b>23:59</b>까지 인증하면 다음 날 <b>12:00</b>에 점수와 이동 거리가 반영돼요.</li>
         </ul>
         <div class="openchat" id="openChat"></div>
       </div>
-      <div class="panel tpl-panel">
+      <div class="panel tpl-panel" id="tplPanel">
         <div class="panel-head">
           <h3>인증 양식</h3>
           <span class="muted">복사해서 카톡에 붙여넣기</span>
@@ -293,7 +293,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-<script src="js/engine.js?v=10"></script>
+<script src="js/engine.js?v=11"></script>
 <script>
   /* ?demo 로 데모 데이터, ?preview 로 운영 도구 작업본(게시 전) 미리보기, 그 외에는 공식 데이터 */
   (function () {
@@ -306,6 +306,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=14" defer></script>
+<script src="js/app.js?v=15" defer></script>
 </body>
 </html>

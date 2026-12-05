@@ -550,13 +550,16 @@
   });
 
   /* ============================== hero: 신청 안내 · 버튼 ============================== */
+  // 팀원 인증 페이지(submit.html)가 열려 있으면(인증 서버 주소가 있으면) 카톡 인증 대신 인증 페이지로 안내
+  var CERT = String(cfg.links.certApi || '').trim();
   var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n팀장 지원 (O/X):\n카카오톡 오픈채팅 참여 가능 여부:';
   (function hero() {
     var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
     var chat = cfg.links.openChat, h = '';
     var racing = phase === 'race' || phase === 'review' || phase === 'done';
     if (phase === 'recruit') h += '<a class="btn primary" href="#apply" id="ctaApply">📩 탑승 신청하기</a>';
-    if (chat && (phase === 'matching' || phase === 'race')) h += '<a class="btn primary" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 오픈채팅방 ' + (phase === 'race' ? '인증하러 가기' : '입장') + '</a>';
+    if (CERT && phase === 'race') h += '<a class="btn primary" href="submit.html">📸 인증하기</a>';
+    if (chat && (phase === 'matching' || phase === 'race')) h += '<a class="btn' + (CERT && phase === 'race' ? '' : ' primary') + '" href="' + esc(chat) + '" target="_blank" rel="noopener">💬 오픈채팅방 ' + (phase === 'race' ? (CERT ? '' : '인증하러 가기') : '입장') + '</a>';
     if (phase === 'done' && resultsReady) h += '<a class="btn primary" href="#awards">🏆 최종 결과 보기</a>';
     if (!racing) {   // 레이스가 시작되면 현황이 바로 아래에 있으므로 이동 버튼은 생략
       h += '<a class="btn' + (h ? '' : ' primary') + '" href="#rules">규칙 보기</a>';
@@ -668,6 +671,13 @@
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
     $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][2]); });
     select(0);
+    if (CERT) {
+      $('verifySub').innerHTML = '팀원 <b>각자</b> 📸 인증하기 페이지에 타임스탬프 사진 3장과 공부 시간을 올리면 끝! 팀장이 모을 필요 없어요.';
+      $('verifyHow').innerHTML = '공부를 마칠 때마다 <b>각자</b> 올려요. 본인 확인은 운영진이 DM으로 보낸 <b>개인 PIN</b>으로 해요.';
+      $('tplPanel').innerHTML = '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
+        '<p class="note" style="margin:0 0 14px">시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.</p>' +
+        '<a class="btn primary block" href="submit.html">📸 인증하러 가기</a>';
+    }
   })();
 
   (function results() {

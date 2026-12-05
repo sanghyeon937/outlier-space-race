@@ -1,7 +1,7 @@
 /* 점수 규칙 엔진 (js/engine.js) */
 'use strict';
 const assert = require('assert');
-const { load, plain, test } = require('./helpers');
+const { load, plain, test, read } = require('./helpers');
 const R = load(['js/engine.js']).Race;
 
 const T = [{ id: 'a', no: 1, members: [{ name: 'x' }] }, { id: 'b', no: 2 }];
@@ -202,4 +202,11 @@ test('awards: 운영진 지정 · 우수 필기본 · 발표 보류 · 기록 �
   // 지정만 하고 1위가 비어 있으면 2위는 자동(1위 제외 최고 순위)
   const m2 = R.compute({ teams, config: { awards: { first: ['a'] } }, ledger: [e(1, 'a', 'adjust', { pts: 300 }), e(1, 'b', 'adjust', { pts: 500 })] });
   assert.deepStrictEqual(plain(R.awards(m2).second.map(r => r.id)), ['b']);
+});
+test('기본 설정을 늘려도 기존 작업본의 설정 지문이 그대로 (게시 안 된 변경이 저절로 생기지 않게)', () => {
+  // 게시본에서 만든 기준점과, 같은 게시본을 다시 정규화한 작업본은 항상 같아야 한다
+  const O = load(['js/engine.js', 'js/ops.js']).RaceOps;
+  const raw = (() => { const t = read('data/race.js'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); })();
+  assert.strictEqual(O.diff(O.baseOf(raw), R.normalize(raw)).total, 0);
+  assert(!('certApi' in R.DEFAULT_CONFIG.links), '인증 서버 주소는 기본값에 두지 않는다');
 });

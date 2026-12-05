@@ -1033,7 +1033,14 @@
     else if (tab === 'publish') { renderPublish(); renderPubState(); }
     else if (tab === 'results') renderResults();
     else if (tab === 'settings') { renderSettings(); renderGh(); renderHist(); }
+    else if (tab === 'autocert' && window.RaceCertAdmin) window.RaceCertAdmin.render();
   }
+
+  // 자동 인증 탭(js/autocert-admin.js)이 작업본을 읽고 고칠 수 있게 최소한만 내보낸다
+  window.RaceAdmin = {
+    data: function () { return data; },
+    save: save, toast: toast, copy: copy, openDialog: openDialog, esc: esc, snapshot: snapshot
+  };
 
   /* boot */
   load();

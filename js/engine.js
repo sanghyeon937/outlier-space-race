@@ -89,7 +89,7 @@
       recruitStart: '2026-12-04', recruitEnd: '2026-12-05',
       matching: '2026-12-06', finalReview: '2026-12-17', results: '2026-12-18'
     },
-    links: { instagram: '', openChat: '', site: '' },
+    links: { instagram: '', openChat: '', site: '' },   // links.certApi(팀원 인증 서버 주소)는 운영 도구에서 넣을 때만 생긴다 — 기본값에 넣으면 기존 작업본의 설정 지문이 달라져 '게시 안 된 변경'이 생김
     prizes: { first: 100000, second: 50000, bestNote: 50000 },
     // 최종 시상: 비워 두면 최종 순위로 자동 결정. 운영 도구 [결과·정산] 탭에서 직접 지정하거나 발표를 보류할 수 있다
     awards: { first: [], second: [], bestNote: null, hold: false }

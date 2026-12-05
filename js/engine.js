@@ -80,14 +80,15 @@
 
   var DEFAULT_CONFIG = {
     season: '학점스텔라 · 2026 학점 멸망전',
-    startDate: '2026-12-09',  // DAY 01 활동일
+    startDate: '2026-12-06',  // DAY 01 활동일
+    startTime: '12:00',       // DAY 01 출발 시각 (KST). 이 시각부터 레이스 시작
     days: 10,                 // 12/9 ~ 12/18
     goal: 300,                // 종강 행성
     pointsPerLy: 10,
     blackhole: { at: 175, escapePoints: 50, hours: 48 },
     schedule: {
-      recruitStart: '2026-12-04', recruitEnd: '2026-12-07',
-      matching: '2026-12-08', finalReview: '2026-12-19', results: '2026-12-21'
+      recruitStart: '2026-12-04', recruitEnd: '2026-12-05',
+      matching: '2026-12-06', finalReview: '2026-12-16', results: '2026-12-18'
     },
     links: { instagram: '', apply: '', openChat: '', site: '' }
   };

@@ -6,8 +6,11 @@ window.RACE_DATA = {
   "updatedAt": null,
   "publishedThrough": 0,
   "config": {
-    "startDate": "2026-12-09",
+    "startDate": "2026-12-06",
+    "startTime": "12:00",
     "days": 10,
+    "scheduleRev": 2,
+    "schedule": { "recruitStart": "2026-12-04", "recruitEnd": "2026-12-05", "matching": "2026-12-06", "finalReview": "2026-12-16", "results": "2026-12-18" },
     "goal": 300,
     "links": { "instagram": "seoil_smartbusiness", "openChat": "", "site": "https://sanghyeon937.github.io/outlier-space-race/" }
   },

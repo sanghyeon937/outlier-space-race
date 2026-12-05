@@ -1,10 +1,10 @@
 /* DEMO 데이터 — index.html?demo 로 미리보기 */
 window.RACE_DATA = {
  "version": 1,
- "updatedAt": "2026-12-05T09:46:08.013Z",
+ "updatedAt": "2026-12-05T11:21:00.306Z",
  "publishedThrough": 7,
  "config": {
-  "startDate": "2026-12-09",
+  "startDate": "2026-12-06",
   "days": 10,
   "goal": 300,
   "links": {

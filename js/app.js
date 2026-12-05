@@ -338,8 +338,8 @@
 
   function render() {
     var s = model.snapshots[day];
-    $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + ' 개막 · 매일 정오에 탐사선 위치가 갱신됩니다.'
-      : day === 0 ? '<b>출발 전</b> · ' + R.fmtDate(R.dayDate(cfg, 1), true) + ' 개막'
+    $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발 · 매일 정오에 탐사선 위치가 갱신됩니다.'
+      : day === 0 ? '<b>출발 전</b> · ' + R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발'
       : '<b>DAY ' + R.pad2(day) + '</b> · ' + R.fmtDate(R.dayDate(cfg, day), true) + ' 활동까지 반영';
     $('prevDay').disabled = day <= 0;
     $('nextDay').disabled = day >= model.maxDay;
@@ -455,12 +455,14 @@
   }
   function hm(ms) { var m = Math.ceil(Math.max(0, ms) / 60000); return (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분'; }
   var endIso = isoAdd(cfg.startDate, cfg.days - 1);
+  var st = String(cfg.startTime || '00:00').split(':').map(Number), startMs = kstMs(cfg.startDate, st[0] || 0, st[1] || 0);
+  var startLabel = (st[0] || st[1]) ? ' ' + R.pad2(st[0] || 0) + ':' + R.pad2(st[1] || 0) : '';
 
   function tickClock() {
     var now = Date.now(), phase, label, title, target = 0, sub = '';
     if (now < kstMs(sch.recruitStart)) { phase = 'before'; label = '모집 예정'; title = '참가자 모집 시작까지'; target = kstMs(sch.recruitStart); }
     else if (now < kstMs(sch.matching)) { phase = 'recruit'; label = '탑승자 모집 중'; title = '참가 신청 마감까지'; target = kstMs(sch.recruitEnd, 23, 59, 59); }
-    else if (now < kstMs(cfg.startDate)) { phase = 'matching'; label = '발사 준비'; title = '탐사선 발사까지'; target = kstMs(cfg.startDate); sub = md(sch.matching) + ' 팀 매칭 발표 · 오픈채팅방에서 규칙을 안내합니다.'; }
+    else if (now < startMs) { phase = 'matching'; label = '발사 준비'; title = '탐사선 발사까지'; target = startMs; sub = md(cfg.startDate) + startLabel + ' 출발 · 팀 매칭 발표와 규칙 안내는 오픈채팅방에서 진행합니다.'; }
     else if (now < kstMs(endIso, 23, 59, 59)) {
       var dn = Math.floor((now + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
       var todayIso = isoAdd(cfg.startDate, dn - 1), noon = kstMs(todayIso, 12);
@@ -575,7 +577,7 @@
     var items = [
       [sch.recruitStart, sch.recruitEnd, '참가자 모집'],
       [sch.matching, sch.matching, '팀 매칭 발표 · 오픈채팅방 개설'],
-      [cfg.startDate, endIso, '우주 탐사 레이스 · 매일 정오 현황 공개'],
+      [cfg.startDate, endIso, '우주 탐사 레이스' + (startLabel ? ' (첫날' + startLabel + ' 출발)' : '') + ' · 매일 정오 현황 공개'],
       [endIso, endIso, '23:59 최종 인증 마감'],
       [sch.finalReview, isoAdd(sch.finalReview, 1), '점수 검수 · 필기본 심사'],
       [sch.results, sch.results, '최종 순위 발표 · 상금 지급']

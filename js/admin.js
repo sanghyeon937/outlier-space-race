@@ -21,6 +21,13 @@
     var draft = readDraft();
     if (draft && draft.data) {
       data = draft.data;
+      // 공식 일정이 바뀌었으면(scheduleRev) 작업본의 날짜도 공식 일정으로 맞춘다 — 팀·기록은 그대로
+      var oc = R.normalize(official).config, dc = data.config || {};
+      if (official.config && official.config.scheduleRev && dc.scheduleRev !== official.config.scheduleRev) {
+        ['startDate', 'startTime', 'days', 'schedule', 'scheduleRev'].forEach(function (k) { dc[k] = clone(oc[k]); });
+        data.config = dc;
+        setTimeout(function () { save(true); toast('공식 일정(' + oc.startDate + ' ' + oc.startTime + ' 출발)으로 작업본 날짜를 맞췄어요'); }, 0);
+      }
       banner('브라우저에 저장된 작업본(' + new Date(draft.savedAt).toLocaleString('ko-KR') + ')으로 작업 중입니다.' +
         (official.updatedAt ? ' · 공식 race.js 갱신: ' + new Date(official.updatedAt).toLocaleString('ko-KR') : ''));
     } else {
@@ -497,12 +504,12 @@
   /* ---------------------------- settings ---------------------------- */
   function renderSettings() {
     var c = data.config;
-    $('sStart').value = c.startDate; $('sDays').value = c.days; $('sGoal').value = c.goal;
+    $('sStart').value = c.startDate; $('sTime').value = c.startTime || '00:00'; $('sDays').value = c.days; $('sGoal').value = c.goal;
     $('sInsta').value = c.links.instagram || ''; $('sChat').value = c.links.openChat || ''; $('sSite').value = c.links.site || '';
   }
   $('saveSettings').addEventListener('click', function () {
     var c = data.config;
-    c.startDate = $('sStart').value || c.startDate; c.days = +$('sDays').value || c.days; c.goal = +$('sGoal').value || c.goal;
+    c.startDate = $('sStart').value || c.startDate; c.startTime = $('sTime').value || c.startTime; c.days = +$('sDays').value || c.days; c.goal = +$('sGoal').value || c.goal;
     c.links = { instagram: $('sInsta').value.trim().replace(/^@/, ''), openChat: $('sChat').value.trim(), site: $('sSite').value.trim() };
     save(); initSelects(); toast('설정을 저장했어요');
   });

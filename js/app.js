@@ -633,7 +633,7 @@
       var dn = Math.floor((now + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
       dateLine = '날짜: ' + md(isoAdd(cfg.startDate, dn - 1)) + ' (DAY ' + R.pad2(dn) + ')';
     }
-    var TEAM_TPL = '[학점스텔라 팀 일일 인증]\n' + dateLine + '\n팀명:\n팀장:\n\n' +
+    var TEAM_TPL = '[학점스텔라 팀 일일 인증]\n' + dateLine + '\n팀명:\n\n' +
       '📚 개인 공부 (30분 = 5점 · 30분 단위 · 1인 하루 최대 8시간)\n' +
       '👑 팀장 이름 | 순공부 0시간 0분 | 0점\n' +
       '👤 팀원 이름 | 순공부 0시간 0분 | 0점\n' +
@@ -647,13 +647,16 @@
       '- 그 밖의 미션 (미션명 · 점수):\n' +
       '→ 보너스 합계: 0점\n\n' +
       '✅ 오늘 총점: 0점 (0광년)\n\n' +
-      '📷 팀원별 타임스탬프 사진 3장(시작·중간·종료) 함께 첨부\n' +
+      '📷 이 글 다음에 팀원별 타임스탬프 사진(시작·중간·종료)을 이어서 올려주세요.\n' +
+      '📝 필기본은 직접 쓴 필기 사진이나 PDF도 함께 올려주세요.\n' +
       '⏰ 23:59 마감 · 다음 날 12:00 반영';
+    // 팀원은 오픈채팅방에 따로 올리지 않고 팀장에게 보낸다 (팀장이 하루 한 번 합산해서 올림)
+    var MEMBER_TPL = '[학점스텔라 팀원 공부 기록]\n' + dateLine + '\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간: (식사·휴식 빼고 30분 단위)\n필기본: 없음 / 과목명 · 학습 주제\n\n' +
+      '📷 타임스탬프 사진(시작·중간·종료)과 필기본 사진도 함께 보내주세요.';
+    // [탭 이름, 양식, 복사 후 안내]
     var T = [
-      ['팀장 일일 인증', TEAM_TPL],
-      ['개인 공부', '[개인 공부 인증]\n\n팀명:\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
-      ['필기본', '[전공 필기본 인증]\n\n팀명:\n작성자:\n전공과목: (과목당 1건만 인정)\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
-      ['팀 보너스', '[팀 보너스 미션 인증]\n\n팀명:\n미션명:\n참여 팀원:\n획득 포인트:\n\n관련 인증 사진 첨부']
+      ['팀 일일 인증', TEAM_TPL, '팀 일일 인증 양식을 복사했어요. 채워서 오픈채팅방에 올려주세요!'],
+      ['팀원 → 팀장', MEMBER_TPL, '팀원 기록 양식을 복사했어요. 채워서 팀장에게 보내주세요!']
     ];
     var cur = 0, bar = $('tplTabs');
     bar.innerHTML = T.map(function (t, i) { return '<button role="tab" data-i="' + i + '">' + t[0] + '</button>'; }).join('');
@@ -663,7 +666,7 @@
       $('tplText').textContent = T[i][1];
     }
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
-    $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][0] + ' 인증 양식을 복사했어요. 오픈채팅방에 붙여넣으세요!'); });
+    $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][2]); });
     select(0);
   })();
 

@@ -40,6 +40,8 @@ test('매칭 발표 문구', () => {
   const txt = T.announceText([{ no: 2, name: '', members: [{ name: 'B' }, { name: 'C' }] }, { no: 1, name: '우주먼지', members: [{ name: 'A' }, { name: '' }] }]);
   assert(txt.includes('🚀 1팀 우주먼지: 👑 A(팀장)\n') && txt.includes('🚀 2팀: 👑 B(팀장) · C'), txt);
   assert(T.announceText([{ no: 1, members: [{ name: 'A' }, { name: 'B', role: '팀장' }, { name: 'C' }] }]).includes('👑 B(팀장) · A · C'));
+  const full = T.announceText([{ no: 1, members: [{ name: 'A' }] }], { startDate: '2026-12-06', startTime: '12:00', links: { site: 'https://x.github.io/y/' } });
+  assert(full.includes('탐사선도 사이트 격납고에서') && full.includes('⏰ 출발: 12.6(일) 12:00') && full.includes('🛰 탐사 지도: https://x.github.io/y/'), full);
 });
 test('팀장 표시: 미리 정한 팀은 맨 앞 또는 표시한 사람', () => {
   let f = T.parseFixedTeams('도윤, 하은, 지호\n서준, 수아 팀장, 예준\n가 나* 다\n팀장 라 마 바\n사 아(팀장) 자\n차 팀장 카 타\n1팀: 파★, 하, 거');

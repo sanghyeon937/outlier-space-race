@@ -125,14 +125,21 @@
     return { teams: teams.map(function (tm) { return withLeader(tm, tm[0]); }), hold: hold, warnings: warnings };
   }
 
-  function announceText(teams) {
+  function announceText(teams, cfg) {
     var lines = ['📣 학점스텔라 팀 매칭 발표', ''];
     teams.slice().sort(function (a, b) { return a.no - b.no; }).forEach(function (t) {
       var ms = (t.members || []).filter(function (m) { return m.name; }), ld = leaderOf(t);
       lines.push('🚀 ' + t.no + '팀' + (t.name ? ' ' + t.name : '') + ': ' +
         (ld ? '👑 ' + ld.name + '(팀장)' : '') + ms.filter(function (m) { return m !== ld; }).map(function (m) { return ' · ' + m.name; }).join(''));
     });
-    lines.push('', '팀장을 중심으로 팀원끼리 인사 나누고, 팀명과 슬로건을 정해서 오픈채팅방에 올려주세요! (+2광년)', '', 'GOOD LUCK, OUTLIERS.');
+    lines.push('', '팀장을 중심으로 팀원끼리 인사 나누고, 팀명과 슬로건을 정해서 오픈채팅방에 올려주세요! (+2광년)',
+      '🛸 탐사선도 사이트 격납고에서 골라 함께 알려주세요. (한 팀에 한 대, 먼저 말한 팀 우선)');
+    if (cfg && cfg.startDate) {
+      var p = cfg.startDate.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+      lines.push('⏰ 출발: ' + p[1] + '.' + p[2] + '(' + '일월화수목금토'.charAt(d.getUTCDay()) + ') ' + (cfg.startTime || '00:00'));
+    }
+    if (cfg && cfg.links && cfg.links.site) lines.push('🛰 탐사 지도: ' + cfg.links.site);
+    lines.push('', 'GOOD LUCK, OUTLIERS.');
     return lines.join('\n');
   }
 

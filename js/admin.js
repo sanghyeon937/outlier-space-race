@@ -559,7 +559,7 @@
 
   $('copyAnnounce').addEventListener('click', function () {
     if (!data.teams.length) { toast('먼저 팀을 만들어 주세요'); return; }
-    copy(TM.announceText(data.teams));
+    copy(TM.announceText(data.teams, data.config));
   });
   $('clearTeams').addEventListener('click', function () {
     var b = this, free = data.teams.filter(function (t) { return !data.ledger.some(function (e) { return e.team === t.id; }); });

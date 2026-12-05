@@ -27,8 +27,8 @@
     teamname:       { label: '팀명 및 팀 슬로건 제작', group: '팀 보너스', per: 20, once: 'event', log: '탐사선 명명식 완료' },
     streak3:        { label: '팀원 전원 3일 연속 학습 인증', group: '팀 보너스', per: 100, once: 'event', log: '3일 연속 학습 인증 달성' },
     streak_all:     { label: '팀원 전원 탐사 기간 매일 공부 인증', group: '팀 보너스', per: 350, once: 'event', log: '탐사 기간 매일 공부 인증 달성' },
-    planet_first:   { label: '특별 행성 최초 도달', group: '특별 이벤트', per: 100, once: 'target', target: true, log: '특별 행성 최초 도달' },
-    planet_mission: { label: '행성 특별 미션 달성', group: '특별 이벤트', per: 50, once: 'target', target: true, log: '행성 특별 미션 달성' },
+    planet_first:   { label: '특별 행성 최초 도달', group: '특별 이벤트', per: 100, once: 'target', target: true, log: '특별 행성 최초 도달', logT: '최초 도달' },
+    planet_mission: { label: '행성 특별 미션 달성', group: '특별 이벤트', per: 50, once: 'target', target: true, log: '행성 특별 미션 달성', logT: '특별 미션 달성' },
     event:          { label: '특별 이벤트 보너스', group: '특별 이벤트', custom: true, target: true, log: '특별 이벤트' },
     underdog:       { label: '긴급 보급선 (최하위 지원)', group: '특별 이벤트', per: 50, max: 3, secret: true, log: '긴급 보급선 도착' },
     pvp:            { label: 'PVP 약탈당함 (적발)', group: 'PVP·패널티', per: -50, target: true, log: 'PVP 약탈당함' },
@@ -268,22 +268,20 @@
         });
         var firstGoal = !goalReachedBy && r.ly >= cfg.goal;
         if (firstGoal) goalReachedBy = r.id;
-        crossed.forEach(function (z, i) {
-          var last = i === crossed.length - 1;
-          if (z.d >= cfg.goal && firstGoal) {
-            events.push({ team: r.team, kind: 'goal', text: teamLabel(r.team) + ', ' + z.ko + ' 최초 착륙!' });
-            return;
-          }
-          events.push({ team: r.team, kind: z.d >= cfg.goal ? 'goal' : 'zone',
-            text: teamLabel(r.team) + ', ' + z.ko + (last ? ' 도착' : ' 통과') });
-        });
+        // 하루에 여러 구역을 지나도 팀당 한 줄: "1팀, 카페인 행성·소행성 지대 지나 지식의 행성 도착"
+        if (crossed.length) {
+          var dest = crossed[crossed.length - 1], via = crossed.slice(0, -1).map(function (z) { return z.ko; });
+          var atGoal = dest.d >= cfg.goal;
+          events.push({ team: r.team, kind: atGoal ? 'goal' : 'zone',
+            text: teamLabel(r.team) + ', ' + (via.length ? via.join('·') + ' 지나 ' : '') + dest.ko + (atGoal && firstGoal ? ' 최초 착륙!' : ' 도착') });
+        }
 
         // 원장 기반 이벤트
         r.entries.forEach(function (e) {
           var ty = TYPES[e.type];
           if (!ty || !ty.log) return;
           var text = teamLabel(r.team) + ', ';
-          if (e.type === 'planet_first' || e.type === 'planet_mission') text += (e.target ? e.target + ' ' : '') + ty.log;
+          if (e.type === 'planet_first' || e.type === 'planet_mission') text += e.target ? e.target + ' ' + ty.logT : ty.log;
           else if (e.type === 'event') text += (e.target || ty.log);
           else if (e.type === 'pvp' || e.type === 'pvp_loot') text += ty.log + (e.target ? ' (' + e.target + ')' : '');
           else text += ty.log;
@@ -516,12 +514,13 @@
     var s = model.snapshots[day], cfg = model.config;
     if (!s) return '';
     var medals = ['🥇', '🥈', '🥉'];
-    var lines = ['🚀 학점스텔라 — OUTLIER SPACE RACE', '', 'DAY ' + pad2(day) + ' — 우주 탐사 항해 일지', ''];
+    var lines = ['🚀 학점스텔라 — OUTLIER SPACE RACE', '', 'DAY ' + pad2(day) + ' · ' + fmtDate(dayDate(cfg, day), true) + ' — 우주 탐사 항해 일지', ''];
     s.rows.forEach(function (r) {
-      var m = r.rank <= 3 ? medals[r.rank - 1] : r.rank + '위';
+      // 아직 출발하지 못한 팀(0광년)에는 메달·순위를 붙이지 않는다 (첫날 모두 🥇가 되는 것 방지)
+      var m = r.ly === 0 ? '·' : (r.ly > 0 && r.rank <= 3 ? medals[r.rank - 1] : r.rank + '위');
       lines.push(m + ' ' + teamFull(r.team) + ': ' + fmtLy(r.ly) + '광년' + (r.bh === 'trapped' ? ' 🕳️' : ''));
     });
-    lines.push('', '오늘의 탐사 기록');
+    lines.push('', 'DAY ' + pad2(day) + ' 탐사 기록');
     if (s.events.length) s.events.forEach(function (e) { lines.push('- ' + e.text); });
     else lines.push('- 고요한 우주… 특이사항 없음');
     var last = day >= cfg.days;
@@ -530,7 +529,10 @@
     else lines.push('모든 활동 인증이 마감되었습니다.', '최종 결과 발표: ' + fmtDate(parseISO(cfg.schedule.results), true), '');
     if (s.leader) {
       var rem = round1(cfg.goal - s.leader.ly);
-      lines.push(rem > 0 ? '종강 행성까지 앞으로 ' + fmtLy(rem) + '광년.' : '선두 탐사선, 종강 행성 도달 완료!');
+      var tops = s.rows.filter(function (r) { return r.rank === 1; }).map(function (r) { return teamLabel(r.team); }).join('·');
+      if (rem <= 0) lines.push('선두 ' + tops + ', 종강 행성 도달 완료!');
+      else if (s.leader.ly > 0) lines.push('선두 ' + tops + ', 종강 행성까지 ' + fmtLy(rem) + '광년 남음.');
+      else lines.push('종강 행성까지 ' + fmtLy(rem) + '광년.');
     }
     if (cfg.links.site) lines.push('', '🛰 실시간 탐사 지도: ' + cfg.links.site);
     lines.push('', 'GOOD LUCK, OUTLIERS.');

@@ -85,6 +85,25 @@ test('race.js·옛 작업본이 지도와 규칙을 덮어쓰지 못한다 (12/6
   assert.strictEqual(old.config.links.openChat, 'https://open.kakao.com/o/a');
 });
 
+test('항해 일지 문구: 날짜 · 0광년 팀은 메달 없음 · 구역 이동은 팀당 한 줄 · 선두 표시', () => {
+  const base = { config: { startDate: '2026-12-06' }, teams: [{ id: 'a', no: 1, name: '우주먼지' }, { id: 'b', no: 2 }, { id: 'c', no: 3 }] };
+  // 첫날 아무도 점수가 없을 때
+  let txt = R.dailyLogText(R.compute({ ...base, ledger: [], publishedThrough: 1 }), 1);
+  assert(txt.includes('DAY 01 · 12.6(일) — 우주 탐사 항해 일지'), txt);
+  assert(!txt.includes('🥇') && txt.includes('· 1팀 우주먼지: 0광년'), txt);
+  assert(txt.includes('DAY 01 탐사 기록') && !txt.includes('오늘의') && txt.includes('종강 행성까지 300광년.'), txt);
+  // 하루에 여러 구역을 지나면 한 줄로
+  const L = [e(1, 'a', 'study_solo', { member: 'x', qty: 8 }), e(1, 'a', 'meal'), e(1, 'a', 'streak_all'), e(1, 'a', 'teamname'), e(1, 'a', 'planet_first', { target: '카페인 행성' }), e(1, 'b', 'study_solo', { member: 'y', qty: 3 })];
+  const m = R.compute({ ...base, ledger: L });
+  const zone = m.snapshots[1].events.filter(x => x.team && x.team.id === 'a' && (x.kind === 'zone' || x.kind === 'goal')).map(x => x.text);
+  assert.deepStrictEqual(plain(zone), ['1팀, 달 탐사 기지·카페인 행성 지나 소행성 지대 도착']);
+  txt = R.dailyLogText(m, 1);
+  assert(txt.includes('1팀, 카페인 행성 최초 도달 (+10광년)') && !txt.includes('행성 특별 행성'), txt);
+  assert(txt.includes('🥇 1팀 우주먼지: 75광년') && txt.includes('🥈 2팀: 3광년') && txt.includes('· 3팀: 0광년'), txt);
+  assert(txt.includes('선두 1팀, 종강 행성까지 225광년 남음.'), txt);
+  assert(R.dailyLogText(m, 1).includes('2팀, 달 탐사 기지') === false);   // 3광년은 아직 25광년 전
+});
+
 test('공식 규칙 점수: 필기본 20 · 밥 200 · 매일 인증 350 · PVP ±50', () => {
   assert.strictEqual(R.entryPoints({ type: 'note', qty: 1 }), 20);
   assert.strictEqual(R.entryPoints({ type: 'meal' }), 200); assert.strictEqual(R.entryPoints({ type: 'streak_all' }), 350);

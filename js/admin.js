@@ -28,6 +28,9 @@
         data.config = dc;
         setTimeout(function () { save(true); toast('공식 일정(' + oc.startDate + ' ' + oc.startTime + ' 출발)으로 작업본 날짜를 맞췄어요'); }, 0);
       }
+      // 작업본에 비어 있는 링크(오픈채팅방 등)는 공식 값으로 채운다
+      dc.links = dc.links || {};
+      Object.keys(oc.links || {}).forEach(function (k) { if (!dc.links[k] && oc.links[k]) dc.links[k] = oc.links[k]; });
       banner('브라우저에 저장된 작업본(' + new Date(draft.savedAt).toLocaleString('ko-KR') + ')으로 작업 중입니다.' +
         (official.updatedAt ? ' · 공식 race.js 갱신: ' + new Date(official.updatedAt).toLocaleString('ko-KR') : ''));
     } else {

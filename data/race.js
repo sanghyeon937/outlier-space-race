@@ -12,7 +12,7 @@ window.RACE_DATA = {
     "scheduleRev": 2,
     "schedule": { "recruitStart": "2026-12-04", "recruitEnd": "2026-12-05", "matching": "2026-12-06", "finalReview": "2026-12-16", "results": "2026-12-18" },
     "goal": 300,
-    "links": { "instagram": "seoil_smartbusiness", "openChat": "", "site": "https://sanghyeon937.github.io/outlier-space-race/" }
+    "links": { "instagram": "seoil_smartbusiness", "openChat": "https://open.kakao.com/o/gw4UtYZi", "site": "https://sanghyeon937.github.io/outlier-space-race/" }
   },
   "teams": [],
   "ledger": [],

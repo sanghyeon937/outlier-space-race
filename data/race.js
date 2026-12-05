@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T20:15:04.816Z",
+  "updatedAt": "2026-12-05T21:58:03.738Z",
   "publishedThrough": 0,
   "config": {
     "startDate": "2026-12-06",
@@ -26,7 +26,8 @@ window.RACE_DATA = {
     "links": {
       "instagram": "seoil_smartbusiness",
       "openChat": "https://open.kakao.com/o/gw4UtYZi",
-      "site": "https://sanghyeon937.github.io/outlier-space-race/"
+      "site": "https://sanghyeon937.github.io/outlier-space-race/",
+      "certApi": "https://script.google.com/macros/s/AKfycbwSseuMiW47s0C4wTdk94vQJQuHKDSJFP7R1jEJXGEBH-tJBOdeD1noW1hRFHjhXS-f/exec"
     },
     "prizes": {
       "first": 100000,
@@ -39,7 +40,8 @@ window.RACE_DATA = {
       "bestNote": null,
       "hold": false
     },
-    "scheduleRev": 3
+    "scheduleRev": 3,
+    "certFrom": 3
   },
   "teams": [
     {

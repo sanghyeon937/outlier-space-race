@@ -12,6 +12,7 @@
    *  step   : 입력 단위 (0.5시간 = 30분 단위 인정)
    *  member : 개인별 한도 체크를 위해 팀원 지정 필요
    *  cap    : 1인당 하루 한도
+   *  subject: 같은 팀원이 같은 과목(target)으로는 대회 기간 1회만 인정
    *  once   : 'event' 대회 기간 1회 · 'day' 하루 1회 · 'target' 대상(행성)별 1회
    *  max    : 대회 기간 최대 횟수
    *  study  : 블랙홀 탈출 에너지로 인정되는 순수 학습
@@ -20,18 +21,19 @@
    * ------------------------------------------------------------------ */
   var TYPES = {
     study_solo:     { label: '개인 공부', group: '개인 활동', unit: '시간', per: 10, step: 0.5, member: true, study: true, cap: 8 },
-    note:           { label: '전공 필기본 제출', group: '개인 활동', unit: '건', per: 20, step: 1, member: true, cap: 2 },
+    note:           { label: '전공 필기본 제출', group: '개인 활동', unit: '건', per: 20, step: 1, member: true, target: true, subject: true },
     daily2h:        { label: '팀원 전원 하루 2시간 이상 공부', group: '팀 보너스', per: 50, once: 'day' },
-    meal:           { label: '팀원 전원 함께 밥 먹기', group: '팀 보너스', per: 100, once: 'event', log: '팀 전원 우주식 식사 완료' },
+    meal:           { label: '팀원 전원 함께 밥 먹기', group: '팀 보너스', per: 200, once: 'event', log: '팀 전원 우주식 식사 완료' },
     teamname:       { label: '팀명 및 팀 슬로건 제작', group: '팀 보너스', per: 20, once: 'event', log: '탐사선 명명식 완료' },
     streak3:        { label: '팀원 전원 3일 연속 학습 인증', group: '팀 보너스', per: 100, once: 'event', log: '3일 연속 학습 인증 달성' },
-    streak7:        { label: '팀원 전원 7일 연속 학습 인증', group: '팀 보너스', per: 300, once: 'event', log: '7일 연속 학습 인증 달성' },
+    streak_all:     { label: '팀원 전원 탐사 기간 매일 공부 인증', group: '팀 보너스', per: 350, once: 'event', log: '탐사 기간 매일 공부 인증 달성' },
     planet_first:   { label: '특별 행성 최초 도달', group: '특별 이벤트', per: 100, once: 'target', target: true, log: '특별 행성 최초 도달' },
     planet_mission: { label: '행성 특별 미션 달성', group: '특별 이벤트', per: 50, once: 'target', target: true, log: '행성 특별 미션 달성' },
     event:          { label: '특별 이벤트 보너스', group: '특별 이벤트', custom: true, target: true, log: '특별 이벤트' },
     underdog:       { label: '긴급 보급선 (최하위 지원)', group: '특별 이벤트', per: 50, max: 3, secret: true, log: '긴급 보급선 도착' },
-    pvp:            { label: 'PVP 피격', group: 'PVP·패널티', per: -100, target: true, log: 'PVP 공격 피격' },
-    penalty_drink:  { label: '패널티: 너무 친해져서 같이 술 마시기', group: 'PVP·패널티', per: -999, log: '패널티 — 함께 술 마시기' },
+    pvp:            { label: 'PVP 약탈당함 (적발)', group: 'PVP·패널티', per: -50, target: true, log: 'PVP 약탈당함' },
+    pvp_loot:       { label: 'PVP 약탈 성공 (신고)', group: 'PVP·패널티', per: 50, target: true, log: 'PVP 약탈 성공' },
+    penalty_drink:  { label: '패널티: 팀원들과 함께 술 마시기', group: 'PVP·패널티', per: -999, log: '패널티 — 팀원들과 함께 술 마시기' },
     penalty_pc:     { label: '패널티: 공부하자고 만나서 PC방 가기', group: 'PVP·패널티', per: -999, log: '패널티 — 공부하자더니 PC방' },
     adjust:         { label: '점수 정정', group: '운영', custom: true },
     bh_enter:       { label: '블랙홀 진입', group: '블랙홀', per: 0, once: 'event', secret: true, log: '블랙홀에 빨려 들어감' },
@@ -184,7 +186,7 @@
     var running = {}, study = {}, cats = {};
     teams.forEach(function (t) {
       running[t.id] = 0; study[t.id] = [];
-      cats[t.id] = { soloH: 0, notes: 0, bonus: 0, pvp: 0, penalty: 0, other: 0 };
+      cats[t.id] = { soloH: 0, notes: 0, bonus: 0, pvp: 0, loot: 0, penalty: 0, other: 0 };
     });
     var goalReachedBy = null;
 
@@ -200,6 +202,7 @@
           if (e.type === 'study_solo') c.soloH += +e.qty || 0;
           else if (e.type === 'note') c.notes += +e.qty || 1;
           else if (e.type === 'pvp') c.pvp += p;
+          else if (e.type === 'pvp_loot') c.loot += p;
           else if (e.type.indexOf('penalty') === 0) c.penalty += p;
           else if (ty.group === '팀 보너스' || ty.group === '특별 이벤트') c.bonus += p;
           else c.other += p;
@@ -269,7 +272,7 @@
           var text = teamLabel(r.team) + ', ';
           if (e.type === 'planet_first' || e.type === 'planet_mission') text += (e.target ? e.target + ' ' : '') + ty.log;
           else if (e.type === 'event') text += (e.target || ty.log);
-          else if (e.type === 'pvp') text += ty.log + (e.target ? ' (' + e.target + ')' : '');
+          else if (e.type === 'pvp' || e.type === 'pvp_loot') text += ty.log + (e.target ? ' (' + e.target + ')' : '');
           else text += ty.log;
           var ly = entryPoints(e) / ppl;
           if (ly) text += ' (' + (ly > 0 ? '+' : '') + fmtLy(ly) + '광년)';
@@ -312,6 +315,7 @@
   /* ------------------------------------------------------------------ *
    * validate(data, entry) → 경고 메시지 배열 (운영 도구 입력 검증)
    * ------------------------------------------------------------------ */
+  function norm(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
   function validate(raw, e) {
     var data = normalize(raw), w = [], t = TYPES[e.type];
     if (!t) return ['알 수 없는 활동 유형입니다.'];
@@ -332,6 +336,14 @@
     }
     if (t.once === 'event' && same.length) w.push(t.label + '은(는) 대회 기간 1회만 인정됩니다. (이미 DAY ' + same[0].day + '에 지급)');
     if (t.once === 'day' && same.some(function (x) { return +x.day === +e.day; })) w.push(t.label + '은(는) 하루 1회만 인정됩니다.');
+    if (t.subject && e.member) {
+      var subj = norm(e.target);
+      if (!subj) w.push('과목명을 입력하세요. (필기본은 전공과목당 1건만 인정)');
+      else {
+        var dupNote = same.filter(function (x) { return x.member === e.member && norm(x.target) === subj; })[0];
+        if (dupNote) w.push(e.member + ' 님은 ' + e.target.trim() + ' 필기본을 이미 DAY ' + dupNote.day + '에 제출했습니다. (같은 과목은 1건만 인정)');
+      }
+    }
     if (t.once === 'target') {
       if (!e.target) w.push('행성 이름을 입력하세요.');
       else if (same.some(function (x) { return (x.target || '').trim() === e.target.trim(); })) w.push(e.target + ' — 동일 행성 보상은 팀당 1회만 지급됩니다.');
@@ -345,7 +357,10 @@
       var other = data.ledger.some(function (x) { return x.team === e.team && (x.type === 'bh_escape' || x.type === 'bh_fail') && x.id !== e.id; });
       if (other) w.push('이미 블랙홀 결과가 기록되어 있습니다.');
     }
-    if (e.type === 'pvp' && !e.target) w.push('공격한 팀과 사유를 입력하세요. (예: 3팀 — PC방 인증)');
+    if (e.type === 'pvp') {
+      if (!e.from) w.push('신고한 팀을 선택하세요. (신고한 팀에 +50점이 함께 들어갑니다)');
+      else if (e.from === e.team) w.push('적발된 팀과 신고한 팀이 같습니다.');
+    }
     return w;
   }
 

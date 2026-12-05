@@ -63,7 +63,7 @@
   });
 
   /* ---------------------------- entry form ---------------------------- */
-  var f = { day: $('fDay'), team: $('fTeam'), type: $('fType'), member: $('fMember'), qty: $('fQty'), target: $('fTarget'), pts: $('fPts'), memo: $('fMemo') };
+  var f = { day: $('fDay'), team: $('fTeam'), type: $('fType'), member: $('fMember'), qty: $('fQty'), target: $('fTarget'), from: $('fFrom'), pts: $('fPts'), memo: $('fMemo') };
 
   function fillDaySelect(sel, from, withAll, value) {
     var h = withAll ? '<option value="">전체 일자</option>' : '';
@@ -96,9 +96,14 @@
     $('wQty').hidden = !t.unit;
     $('wTarget').hidden = !t.target;
     $('wPts').hidden = !t.custom;
+    $('wFrom').hidden = f.type.value !== 'pvp';
+    var curFrom = f.from.value;
+    f.from.innerHTML = '<option value="">선택</option>' + data.teams.filter(function (x) { return x.id !== f.team.value; })
+      .map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(R.teamFull(x)) + '</option>'; }).join('');
+    if (curFrom && curFrom !== f.team.value) f.from.value = curFrom;
     $('qtyLabel').textContent = (t.unit || '') + (t.step ? ' (' + t.step + ' 단위' + (t.cap ? ', 1인 하루 ' + t.cap + t.unit + ' 한도' : '') + ')' : '');
     f.qty.step = t.step || 1;
-    var labels = { planet_first: ['행성 이름', 'zone'], planet_mission: ['행성 이름', 'zone'], event: ['이벤트 이름', '예: 특별 웜홀 보너스'], pvp: ['공격 팀 · 사유', '예: 3팀 — PC방 이용 인증'] };
+    var labels = { planet_first: ['행성 이름', 'zone'], planet_mission: ['행성 이름', 'zone'], event: ['이벤트 이름', '예: 특별 웜홀 보너스'], pvp: ['사유', '예: PC방 이용 인증'], note: ['과목명', '예: 회계원리'] };
     var lb = labels[f.type.value] || ['대상', ''];
     $('targetLabel').textContent = lb[0];
     f.target.placeholder = lb[1] === 'zone' ? '예: 카페인 행성' : lb[1];
@@ -117,6 +122,7 @@
     if (t.unit) e.qty = +f.qty.value || 0;
     if (t.member) e.member = f.member.value;
     if (t.target) e.target = f.target.value.trim();
+    if (e.type === 'pvp' && f.from.value) e.from = f.from.value;
     if (t.custom) e.pts = Math.round(+f.pts.value || 0);
     else e.pts = R.entryPoints(e);
     if (f.memo.value.trim()) e.memo = f.memo.value.trim();
@@ -139,10 +145,19 @@
       $('fForce').hidden = hard;
       return false;
     }
-    data.ledger.push(e);
+    var group = [e];
+    if (e.type === 'pvp' && teamById(e.from)) {   // 적발된 팀 -50점과 신고한 팀 +50점을 한 쌍으로 기록
+      var reason = e.target, from = teamById(e.from);
+      e.pair = e.id;
+      e.target = R.teamLabel(from) + ' 신고' + (reason ? ' · ' + reason : '');
+      group.push({ id: uid(), day: e.day, team: from.id, type: 'pvp_loot', pair: e.id, pts: R.entryPoints({ type: 'pvp_loot' }),
+        target: R.teamLabel(teamById(e.team)) + ' 적발' + (reason ? ' · ' + reason : ''), memo: e.memo, at: e.at });
+    }
+    group.forEach(function (x) { data.ledger.push(x); });
     undoStack.push(e.id);
     save();
-    toast(R.teamLabel(teamById(e.team)) + ' · ' + T[e.type].label + ' ' + R.fmtPts(e.pts) + '점 추가');
+    toast(R.teamLabel(teamById(e.team)) + ' · ' + T[e.type].label + ' ' + R.fmtPts(e.pts) + '점 추가' +
+      (group[1] ? ' / ' + R.teamLabel(teamById(group[1].team)) + ' +' + group[1].pts + '점' : ''));
     return true;
   }
 
@@ -158,7 +173,7 @@
 
   $('undo').addEventListener('click', function () {
     var id = undoStack.pop(); if (!id) return;
-    data.ledger = data.ledger.filter(function (e) { return e.id !== id; });
+    data.ledger = data.ledger.filter(function (e) { return e.id !== id && e.pair !== id; });
     save(); toast('마지막 입력을 취소했어요');
   });
 
@@ -186,7 +201,7 @@
         var streak = 0;
         for (var k = d; k >= 1; k--) { if (hoursOn(t, k).every(function (h) { return h.total > 0; })) streak++; else break; }
         if (streak >= 3 && !has(t, 'streak3')) out.push({ text: lbl + ' — 전원 ' + streak + '일 연속 학습 인증', add: { team: t.id, type: 'streak3', day: d } });
-        if (streak >= 7 && !has(t, 'streak7')) out.push({ text: lbl + ' — 전원 ' + streak + '일 연속 학습 인증', add: { team: t.id, type: 'streak7', day: d } });
+        if (d === cfg.days && streak >= cfg.days && !has(t, 'streak_all')) out.push({ text: lbl + ' — 전원 탐사 기간 ' + cfg.days + '일 매일 공부 인증', add: { team: t.id, type: 'streak_all', day: d } });
       }
       if (t.name && t.slogan && !has(t, 'teamname')) out.push({ text: lbl + ' — 팀명·슬로건 등록됨', add: { team: t.id, type: 'teamname', day: d } });
       if (!r) return;
@@ -274,8 +289,9 @@
   $('ledgerTable').addEventListener('click', function (e) {
     var b = e.target.closest('[data-del]'); if (!b) return;
     if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '확인'; setTimeout(function () { b.classList.remove('arm'); b.textContent = '삭제'; }, 3000); return; }
-    data.ledger = data.ledger.filter(function (x) { return x.id !== b.dataset.del; });
-    save(); toast('기록을 삭제했어요');
+    var del = data.ledger.filter(function (x) { return x.id === b.dataset.del; })[0], pair = del && del.pair;
+    data.ledger = data.ledger.filter(function (x) { return x.id !== b.dataset.del && !(pair && x.pair === pair); });
+    save(); toast(pair ? 'PVP 기록 한 쌍(적발·신고)을 삭제했어요' : '기록을 삭제했어요');
   });
 
   /* ---------------------------- render: teams ---------------------------- */

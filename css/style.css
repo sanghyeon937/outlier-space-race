@@ -108,16 +108,11 @@ b, strong { font-weight: 700; }
 @media (max-width: 639px) { .hero-planet { width: 210px; right: -60px; top: 6px; opacity: .4; } }
 .hero-copy { min-width: 0; container-type: inline-size; }
 .kicker { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; text-wrap: balance; }
-.h1-title {
-  display: block; white-space: nowrap; font-weight: 800; line-height: 1.05; letter-spacing: .14em; margin-right: -.14em;
-  font-size: clamp(40px, 11vw, 64px); font-size: min(14.5cqw, 92px);   /* 항상 한 줄에 들어오도록 */
-  background: linear-gradient(180deg, #ffffff 0%, #dfe4ff 55%, #9fb0ff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 26px rgba(160, 180, 255, .28));
-}
-.h1-en {
-  display: block; margin-top: 12px; font-family: var(--display); font-weight: 600; letter-spacing: .32em; white-space: nowrap;
-  font-size: clamp(9px, 2.3cqw, 13px); color: var(--accent-2); opacity: .9;
+/* 타이틀 로고: 금빛 궤도가 왼쪽으로 살짝 튀어나오도록 왼쪽 여백을 당겨 글자 기준선을 맞춘다 */
+.title { margin: 0; line-height: 0; }
+.title-logo {
+  display: block; width: min(108%, 600px); height: auto; margin-left: -3.5%;
+  filter: drop-shadow(0 0 28px rgba(255, 200, 120, .16));
 }
 .tagline { font-size: clamp(18px, 2.4vw, 22px); font-weight: 700; margin: 20px 0 6px; }
 .lede { color: var(--soft); margin: 0; font-size: 15px; max-width: 32em; }
@@ -128,7 +123,6 @@ b, strong { font-weight: 700; }
   .hero-cta .btn.opt { display: none; }   /* 상단 메뉴와 겹치는 보조 버튼은 휴대폰에서 생략 */
 }
 @container (max-width: 400px) { .hero-cta .btn.opt { display: none; } }
-@container (max-width: 330px) { .h1-en { letter-spacing: .2em; } }
 
 .status {
   position: relative; padding: 22px; border-radius: 22px; border: 1px solid var(--line-2); overflow: hidden; scroll-margin-top: 84px;
@@ -172,7 +166,7 @@ b, strong { font-weight: 700; }
 
 /* 레이스가 시작되면 히어로를 줄여 탐사 현황이 바로 보이게 한다 */
 body[data-phase="race"] .hero, body[data-phase="review"] .hero, body[data-phase="done"] .hero { padding-top: clamp(20px, 4vw, 48px); }
-body[data-phase="race"] .h1-title, body[data-phase="review"] .h1-title, body[data-phase="done"] .h1-title { font-size: clamp(34px, 9vw, 52px); font-size: min(11.5cqw, 68px); }
+body[data-phase="race"] .title-logo, body[data-phase="review"] .title-logo, body[data-phase="done"] .title-logo { width: min(90%, 440px); }
 body[data-phase="race"] .hero-planet, body[data-phase="review"] .hero-planet, body[data-phase="done"] .hero-planet { width: clamp(160px, 24vw, 300px); }
 body[data-phase="race"] .lede, body[data-phase="review"] .lede, body[data-phase="done"] .lede { display: none; }
 body[data-phase="race"] .hero, body[data-phase="review"] .hero, body[data-phase="done"] .hero { padding-bottom: 8px; }

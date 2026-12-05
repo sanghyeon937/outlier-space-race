@@ -302,7 +302,8 @@
     if (r.bh === 'trapped') b.push('<span class="badge void">🕳 블랙홀</span>');
     else if (r.bh === 'escaped') b.push('<span class="badge good">블랙홀 탈출</span>');
     else if (r.bh === 'failed') b.push('<span class="badge bad">강제 탈출</span>');
-    if (r.entries.some(function (e) { return e.type === 'pvp'; })) b.push('<span class="badge bad">💥 PVP 피격</span>');
+    if (r.entries.some(function (e) { return e.type === 'pvp_loot'; })) b.push('<span class="badge good">⚔️ 약탈 성공</span>');
+    if (r.entries.some(function (e) { return e.type === 'pvp'; })) b.push('<span class="badge bad">💥 약탈당함</span>');
     if (r.entries.some(function (e) { return e.type.indexOf('penalty') === 0; })) b.push('<span class="badge bad">⚠ 패널티</span>');
     if (r.ly >= cfg.goal) b.push('<span class="badge goal">🏁 도착</span>');
     return b.join('');
@@ -390,8 +391,8 @@
     r.entries.forEach(function (e) {
       var ty = R.TYPES[e.type], p = R.entryPoints(e);
       if (!ty || !p) return;
-      var k = e.type + '|' + (e.type === 'pvp' ? '' : (e.target || ''));
-      if (!agg[k]) { agg[k] = { type: e.type, target: e.type === 'pvp' ? '' : e.target, qty: 0, pts: 0, n: 0 }; entries.push(agg[k]); }
+      var k = e.type + '|' + (e.target || '');
+      if (!agg[k]) { agg[k] = { type: e.type, target: e.target, qty: 0, pts: 0, n: 0 }; entries.push(agg[k]); }
       agg[k].qty += +e.qty || 0; agg[k].pts += p; agg[k].n++;
     });
     entries.sort(function (a, b) { return b.pts - a.pts; });
@@ -415,6 +416,7 @@
       '<div><dt>개인 공부</dt><dd>' + R.fmtLy(cat.soloH) + '시간</dd></div>' +
       '<div><dt>필기본 제출</dt><dd>' + cat.notes + '건</dd></div>' +
       '<div><dt>보너스·이벤트</dt><dd>' + R.fmtPts(cat.bonus) + '점</dd></div>' +
+      (cat.loot ? '<div><dt>PVP 약탈</dt><dd class="up">' + R.fmtPts(cat.loot) + '점</dd></div>' : '') +
       (cat.pvp ? '<div><dt>PVP 피해</dt><dd class="down">' + R.fmtPts(cat.pvp) + '점</dd></div>' : '') +
       (cat.penalty ? '<div><dt>패널티</dt><dd class="down">' + R.fmtPts(cat.penalty) + '점</dd></div>' : '') +
       '</dl>';
@@ -554,7 +556,7 @@
   (function templates() {
     var T = [
       ['개인 공부', '[개인 공부 인증]\n\n팀명:\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간:\n획득 포인트:\n\n타임스탬프 사진 3장 첨부'],
-      ['필기본', '[전공 필기본 인증]\n\n팀명:\n작성자:\n과목:\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
+      ['필기본', '[전공 필기본 인증]\n\n팀명:\n작성자:\n전공과목: (과목당 1건만 인정)\n학습 주제:\n획득 포인트: +20점\n\n직접 작성한 필기본 사진 또는 PDF 첨부'],
       ['팀 보너스', '[팀 보너스 미션 인증]\n\n팀명:\n미션명:\n참여 팀원:\n획득 포인트:\n\n관련 인증 사진 첨부']
     ];
     var cur = 0, bar = $('tplTabs');

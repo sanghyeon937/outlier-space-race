@@ -395,7 +395,6 @@
       return '<li class="' + e.kind + '"><span class="ic">' + (ICON[e.kind] || '•') + '</span><span>' + esc(e.text) + '</span></li>';
     }).join('');
     $('log').innerHTML = html;
-    $('copyLog').hidden = day === 0;
   }
 
   function render() {
@@ -431,7 +430,6 @@
   $('nextDay').addEventListener('click', function () { go(day + 1); });
   $('dayTicks').addEventListener('click', function (e) { var b = e.target.closest('.tick'); if (b && !b.disabled) go(+b.dataset.day); });
   $('board').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openTeam(b.dataset.id); });
-  $('copyLog').addEventListener('click', function () { copy(R.dailyLogText(model, day), '항해 일지를 복사했어요'); });
   document.addEventListener('keydown', function (e) {
     if (e.target.closest('input,textarea,select,[data-tabs],#tplTabs') || $('teamDialog').open) return;
     if (e.key === 'ArrowLeft') go(day - 1); else if (e.key === 'ArrowRight') go(day + 1);
@@ -586,11 +584,18 @@
   })();
 
   /* ============================== static content ============================== */
-  // 탐사선 격납고: 고를 수 있는 우주선과 탑승 팀
+  // 탐사선 격납고: 고르는 기간에는 10대 전부와 탑승 가능 여부, 레이스가 시작되면 팀이 탄 탐사선만
   (function hangar() {
     var taken = {};
     model.teams.forEach(function (t) { if (t.ship) (taken[t.ship] = taken[t.ship] || []).push(t); });
-    $('hangarGrid').innerHTML = R.SHIPS.map(function (sh) {
+    var flying = (phase === 'race' || phase === 'review' || phase === 'done') && Object.keys(taken).length > 0;
+    var ships = flying ? R.SHIPS.filter(function (sh) { return taken[sh.id]; })
+      .sort(function (a, b) { return (taken[a.id][0].no || 0) - (taken[b.id][0].no || 0); }) : R.SHIPS;   // 레이스 중에는 팀 번호순
+    if (flying) {
+      $('hangarSub').textContent = '각 팀이 타고 우주를 건너는 탐사선이에요.';
+      $('hangarHint').textContent = '← 옆으로 넘겨서 모두 보기 →';
+    }
+    $('hangarGrid').innerHTML = ships.map(function (sh) {
       var crew = taken[sh.id] || [];
       return '<li class="hangar-card' + (crew.length ? ' taken' : '') + '" style="--c:' + sh.color + '">' +
         '<div class="hangar-img"><img src="assets/ships/' + sh.id + '.webp" alt="" loading="lazy" decoding="async"></div>' +

@@ -3,10 +3,9 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T15:34:04.055Z",
+  "updatedAt": "2026-12-05T15:48:03.506Z",
   "publishedThrough": 0,
   "config": {
-    "season": "2026 학점 멸망전 : SPACE RACE",
     "startDate": "2026-12-06",
     "startTime": "12:00",
     "days": 10,
@@ -26,7 +25,6 @@ window.RACE_DATA = {
     },
     "links": {
       "instagram": "seoil_smartbusiness",
-      "apply": "",
       "openChat": "https://open.kakao.com/o/gw4UtYZi",
       "site": "https://sanghyeon937.github.io/outlier-space-race/"
     },

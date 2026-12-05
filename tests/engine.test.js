@@ -79,6 +79,10 @@ test('race.js·옛 작업본이 지도와 규칙을 덮어쓰지 못한다 (12/6
   assert(m.zones.every(z => z.img), '모든 행성에 그림');
   assert.strictEqual(m.snapshots[1].rows.find(r => r.id === 'a').ly, 3);   // 30점 = 3광년 (10점 = 1광년 고정)
   assert.strictEqual(n.config.startTime, '12:00');                         // 운영 설정은 그대로
+  // 예전 버전이 쓰던 값(season, links.apply)은 정리되고 나머지 링크는 그대로
+  const old = R.normalize({ config: { season: '옛 이름', links: { apply: 'https://forms.gle/x', openChat: 'https://open.kakao.com/o/a' } } });
+  assert(!('season' in old.config) && !('apply' in old.config.links));
+  assert.strictEqual(old.config.links.openChat, 'https://open.kakao.com/o/a');
 });
 
 test('공식 규칙 점수: 필기본 20 · 밥 200 · 매일 인증 350 · PVP ±50', () => {

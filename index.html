@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 </noscript>
 <link rel="preload" as="image" href="assets/brand/title-logo.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -113,7 +113,6 @@
       <div class="panel">
         <div class="panel-head">
           <h3>항해 일지</h3>
-          <button class="btn small" id="copyLog" type="button" hidden>카톡 공유용 복사</button>
         </div>
         <ul class="log" id="log"></ul>
       </div>
@@ -125,10 +124,10 @@
     <div class="sec-head">
       <p class="eyebrow">HANGAR</p>
       <h2>탐사선 격납고</h2>
-      <p class="sec-sub">우리 팀이 탈 탐사선을 골라 <b>팀명·슬로건과 함께 오픈채팅방</b>에 알려주세요. 한 팀에 한 대, 먼저 말한 팀이 우선이에요.</p>
+      <p class="sec-sub" id="hangarSub">우리 팀이 탈 탐사선을 골라 <b>팀명·슬로건과 함께 오픈채팅방</b>에 알려주세요. 한 팀에 한 대, 먼저 말한 팀이 우선이에요.</p>
     </div>
     <ul class="hangar" id="hangarGrid"></ul>
-    <p class="swipe-hint" aria-hidden="true">← 옆으로 넘겨서 10대 모두 보기 →</p>
+    <p class="swipe-hint" id="hangarHint" aria-hidden="true">← 옆으로 넘겨서 10대 모두 보기 →</p>
   </section>
 
   <!-- RULES -->
@@ -294,7 +293,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-<script src="js/engine.js?v=7"></script>
+<script src="js/engine.js?v=8"></script>
 <script>
   /* ?demo 로 데모 데이터, ?preview 로 운영 도구 작업본(게시 전) 미리보기, 그 외에는 공식 데이터 */
   (function () {
@@ -307,6 +306,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=11" defer></script>
+<script src="js/app.js?v=12" defer></script>
 </body>
 </html>

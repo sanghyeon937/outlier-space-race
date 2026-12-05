@@ -37,6 +37,8 @@ test('data/race.js: 공식 설정 (일정·출발 시각·링크)', () => {
   assert(/^https:\/\/open\.kakao\.com\//.test(c.links.openChat), '오픈채팅방 링크');
   assert(/^https:\/\/[a-z0-9-]+\.github\.io\/[^/]+\/?$/.test(c.links.site), '사이트 주소(바로 게시가 저장소를 찾는 데 사용)');
   assert(!read('data/race.js').startsWith('/* DEMO'), '공식 파일에 데모 데이터가 들어갔습니다');
+  // 쓰지 않는 옛 값은 엔진이 무시·정리하므로 배포를 막지는 않고 알려만 준다 (업데이트 전 운영 도구 화면에서 게시한 경우)
+  if ('zones' in raw || 'season' in raw.config || 'apply' in (raw.config.links || {})) console.log('    (참고: race.js에 쓰지 않는 옛 값이 있어요 — 다음 게시 때 정리됩니다)');
   assert(!(raw.teams || []).some(t => /^t\d+$/.test(t.id) && (t.members || []).some(m => ['도윤', '서준', '지안'].includes(m.name)) && raw.ledger && raw.ledger.some(e => /^d\d+$/.test(e.id))), '데모 데이터가 공식 파일에 들어간 것 같습니다');
 });
 test('data/demo.js: 미리보기용으로 충분한 데모 데이터', () => {

@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=11">
-<link rel="stylesheet" href="css/admin.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/admin.css?v=12">
 </head>
 <body class="admin">
 <header class="topbar">
@@ -19,7 +19,6 @@
     <span class="pub-state" id="pubState"></span>
     <button class="btn small primary" id="publishBtn" type="button">🚀 바로 게시</button>
     <button class="btn small" id="exportJs" type="button">race.js 내보내기</button>
-    <button class="btn small" id="exportJson">JSON</button>
     <label class="btn small">불러오기<input type="file" id="importFile" accept=".js,.json,application/json,text/javascript" hidden></label>
   </div>
 </header>
@@ -247,9 +246,8 @@
       <div class="f-btns"><button class="btn primary" type="button" id="saveSettings">설정 저장</button></div>
       <hr class="a-hr">
       <h3>작업본 관리</h3>
-      <p class="note">입력 내용은 이 브라우저에 자동 저장됩니다. 게시하면 다른 기기에서도 운영 도구를 열면 게시본에서 이어서 작업할 수 있어요. 게시 없이 옮기려면 JSON으로 내보내고 불러오세요.</p>
+      <p class="note">입력 내용은 이 브라우저에 자동 저장됩니다. 게시하면 다른 기기에서도 운영 도구를 열면 게시본에서 이어서 작업할 수 있어요. 게시 없이 옮기려면 [race.js 내보내기]로 받은 파일을 다른 기기에서 [불러오기] 하세요.</p>
       <div class="f-btns">
-        <button class="btn" type="button" id="loadDemo">데모 데이터 불러오기</button>
         <button class="btn" type="button" id="resetOfficial">공식 race.js로 되돌리기</button>
       </div>
     </div>
@@ -261,10 +259,10 @@
 <dialog class="a-dialog" id="aDialog" aria-labelledby="aDialogTitle"><div id="aDialogBody"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=11"></script>
-<script src="js/ops.js?v=11"></script>
-<script src="js/teams.js?v=11"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/ops.js?v=12"></script>
+<script src="js/teams.js?v=12"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="js/admin.js?v=11"></script>
+<script src="js/admin.js?v=12"></script>
 </body>
 </html>

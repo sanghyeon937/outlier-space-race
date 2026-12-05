@@ -600,12 +600,6 @@
     c.links = { instagram: $('sInsta').value.trim().replace(/^@/, ''), openChat: $('sChat').value.trim(), site: $('sSite').value.trim() };
     save(); initSelects(); toast('설정을 저장했어요');
   });
-  $('loadDemo').addEventListener('click', function () {
-    var s = document.createElement('script');
-    s.src = 'data/demo.js?' + Date.now();
-    s.onload = function () { snapshot('데모 불러오기 전', true); data = R.normalize(clone(window.RACE_DATA)); window.RACE_DATA = official; undoStack = []; save(); initSelects(); toast('데모 데이터를 불러왔어요 — 게시하면 실제 사이트에 데모가 올라가니 주의하세요'); };
-    document.body.appendChild(s);
-  });
   $('resetOfficial').addEventListener('click', function () {
     var b = this;
     if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '작업본이 삭제됩니다. 한 번 더 클릭'; return; }
@@ -627,9 +621,6 @@
     var out = clone(data); out.updatedAt = new Date().toISOString();
     download('race.js', OPS.toRaceJs(out), 'text/javascript');
     toast('race.js를 저장했어요. 저장소의 data/race.js 를 교체해 올리세요.');
-  });
-  $('exportJson').addEventListener('click', function () {
-    download('outlier-race-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2), 'application/json');
   });
   $('importFile').addEventListener('change', function () {
     var file = this.files[0]; if (!file) return;

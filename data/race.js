@@ -41,7 +41,7 @@ window.RACE_DATA = {
       "hold": false
     },
     "scheduleRev": 3,
-    "certFrom": 3
+    "certFrom": 1
   },
   "teams": [
     {

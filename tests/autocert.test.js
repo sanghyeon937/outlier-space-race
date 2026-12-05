@@ -122,6 +122,11 @@ test('기록 반영: 하루 8시간 한도·필기본 과목 중복·없는 팀'
   assert(r.report.skipped.some(x => x.sub.id === 'c' && x.why.includes('이미')), '운영진이 카톡으로 입력한 같은 과목 필기본과도 겹침 확인');
   assert(r.report.skipped.some(x => x.sub.id === 'x' && x.why.includes('팀이 없어요')));
 });
+test('인증 페이지 시작 DAY 전 제출(시험 제출 등)은 기록에 넣지 않음', () => {
+  const d = raceData(); d.config.certFrom = 4;
+  const r = C.syncLedger(d, [sub('early', { day: 3 }), sub('ok4', { day: 4, member: '다' })], 4);
+  assert.deepStrictEqual(plain(r.report.added.map(x => x.entry.id)), ['cok4']);
+});
 test('팀 보너스 자동: 전원 2시간 · 3일 연속 (한 번만)', () => {
   const d = R.normalize({ config: CFG, teams: [{ id: 't1', no: 1, members: [{ name: '가' }, { name: '나' }] }], ledger: [] });
   [1, 2, 3].forEach(day => ['가', '나'].forEach(m => d.ledger.push({ id: m + day, day, team: 't1', type: 'study_solo', member: m, qty: day === 2 ? 1 : 2, pts: 20 })));

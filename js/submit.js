@@ -13,17 +13,19 @@
   var photos = { study: [null, null, null], note: [null, null, null, null] };
 
   /* ---------------- 대회 기간 · 준비 상태 ---------------- */
-  var now = Date.now(), day = C.dayOf(cfg, now), win = C.raceWindow(cfg);
+  var now = Date.now(), day = C.dayOf(cfg, now), win = C.raceWindow(cfg), FROM = +cfg.certFrom || 1;
   $('dayLabel').textContent = day ? C.dayLabel(cfg, day) + ' 인증 · 오늘 23:59 마감'
     : (now < win.start ? '레이스 시작 전이에요' : '레이스 인증 기간이 끝났어요');
-  var closed = !API ? '인증 페이지를 준비하고 있어요. 지금은 <b>공식 오픈채팅방</b>에 팀 일일 인증을 올려 주세요.'
+  var early = API && day && day < FROM;   // 인증 페이지 시작 DAY 전 — 그때까지는 카톡 인증
+  var closed = (!API || early) ? (early ? '📸 이 페이지는 <b>' + esc(C.dayLabel(cfg, FROM)) + '</b>부터 열려요. 그 전까지는 <b>공식 오픈채팅방</b>에 팀 일일 인증을 올려 주세요.'
+      : '인증 페이지를 준비하고 있어요. 지금은 <b>공식 오픈채팅방</b>에 팀 일일 인증을 올려 주세요.')
     : !day ? (now < win.start ? '레이스가 시작되면 인증할 수 있어요. (' + esc(R.fmtDate(R.parseISO(cfg.startDate), true)) + ' ' + esc(cfg.startTime || '') + ' 출발)' : '레이스 인증이 모두 마감되었어요. 수고하셨습니다!')
     : '';
   if (closed) {
-    $('closedBox').innerHTML = '<p>' + closed + '</p>' + (cfg.links.openChat && !API ? '<a class="btn primary" href="' + esc(cfg.links.openChat) + '" target="_blank" rel="noopener">💬 오픈채팅방 열기</a>' : '');
+    $('closedBox').innerHTML = '<p>' + closed + '</p>' + (cfg.links.openChat && (!API || early) ? '<a class="btn primary" href="' + esc(cfg.links.openChat) + '" target="_blank" rel="noopener">💬 오픈채팅방 열기</a>' : '');
     $('closedBox').hidden = false;
     $('certForm').hidden = true;
-    if (!API) $('whoForm').hidden = true;
+    if (!API || early) $('whoForm').hidden = true;
   }
 
   /* ---------------- 서버 ---------------- */

@@ -551,7 +551,9 @@
 
   /* ============================== hero: 신청 안내 · 버튼 ============================== */
   // 팀원 인증 페이지(submit.html)가 열려 있으면(인증 서버 주소가 있으면) 카톡 인증 대신 인증 페이지로 안내
-  var CERT = String(cfg.links.certApi || '').trim();
+  var CERT_URL = String(cfg.links.certApi || '').trim(), CERT_FROM = +cfg.certFrom || 1;
+  var todayDay = Math.floor((Date.now() + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
+  var CERT = CERT_URL && todayDay >= CERT_FROM ? CERT_URL : '';   // 시작 DAY 전에는 지금처럼 카톡 인증 안내
   var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n팀장 지원 (O/X):\n카카오톡 오픈채팅 참여 가능 여부:';
   (function hero() {
     var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
@@ -671,6 +673,9 @@
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
     $('tplCopy').addEventListener('click', function () { copy(T[cur][1], T[cur][2]); });
     select(0);
+    if (CERT_URL && !CERT && phase !== 'done' && phase !== 'review') {   // 곧 바뀐다는 예고
+      $('verifySub').innerHTML += '<br><small>📸 ' + esc(R.fmtDate(R.dayDate(cfg, CERT_FROM), true)) + '부터는 팀원 각자 인증 페이지에서 올려요. (운영진이 DM으로 개인 PIN을 보내 드려요)</small>';
+    }
     if (CERT) {
       $('verifySub').innerHTML = '팀원 <b>각자</b> 📸 인증하기 페이지에 타임스탬프 사진 3장과 공부 시간을 올리면 끝! 팀장이 모을 필요 없어요.';
       $('verifyHow').innerHTML = '공부를 마칠 때마다 <b>각자</b> 올려요. 본인 확인은 운영진이 DM으로 보낸 <b>개인 PIN</b>으로 해요.';

@@ -140,7 +140,7 @@ async function publish(conf, lib, opts) {
     next.ledger = plain(bon.ledger);
     // 공개 범위는 이 인증 페이지를 쓰기 시작한 DAY부터만 자동으로 올린다 (그 전 DAY는 운영진이 카톡 기록을 입력하고 직접 공개)
     const firstAuto = items.reduce((m, s) => Math.min(m, +s.day || Infinity), Infinity);
-    const reveal = conf.autoReveal && upto >= firstAuto && (data.publishedThrough || 0) < upto;
+    const reveal = conf.autoReveal && upto >= Math.max(firstAuto, +data.config.certFrom || 1) && (data.publishedThrough || 0) < upto;
     if (reveal) next.publishedThrough = upto;
     const rep = synced.report;
     rep.skipped.forEach(x => log('  ⚠ 반영 못 함: DAY ' + x.sub.day + ' ' + x.sub.teamNo + '팀 ' + x.sub.member + ' — ' + x.why));

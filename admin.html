@@ -206,6 +206,7 @@
           <h3>인증 서버 연결</h3>
           <p class="note" style="margin-top:0">팀원이 <a href="submit.html" target="_blank" rel="noopener">인증 페이지</a>에서 사진과 공부 시간을 올리면 인증 서버(내 구글 드라이브)에 모이고, 이 Mac의 AI가 검사해서 <b>다음 날 12:00</b>에 자동으로 반영해요. 처음 설치는 <code>tools/autocert/README.md</code>를 보세요.</p>
           <label>인증 서버 주소 <small class="muted">(Apps Script 웹 앱 URL · 사이트에 공개됨)</small><input id="acApi" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label>인증 페이지 시작 <small class="muted">(이날 0시부터 사이트가 📸 인증하기로 바뀜 · 그 전에는 카톡 인증 안내 그대로)</small><select id="acFrom"></select></label>
           <label>관리자 키 <small class="muted">(이 브라우저에만 저장)</small><input id="acKey" type="password" autocomplete="off" spellcheck="false"></label>
           <label class="check"><input type="checkbox" id="acRemember" checked><span>이 기기에 기억하기 <small class="muted">— 공용 PC라면 끄세요</small></span></label>
           <div class="f-btns"><button class="btn primary" type="button" id="acSave">저장하고 연결 확인</button></div>
@@ -297,11 +298,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/engine.js?v=15"></script>
-<script src="js/ops.js?v=14"></script>
+<script src="js/ops.js?v=15"></script>
 <script src="js/teams.js?v=13"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="js/autocert.js?v=1"></script>
+<script src="js/autocert.js?v=2"></script>
 <script src="js/admin.js?v=15"></script>
-<script src="js/autocert-admin.js?v=1"></script>
+<script src="js/autocert-admin.js?v=3"></script>
 </body>
 </html>

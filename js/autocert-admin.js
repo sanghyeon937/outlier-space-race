@@ -27,9 +27,12 @@
 
   /* ---------------- 연결 ---------------- */
   $('acSave').addEventListener('click', function () {
-    var url = $('acApi').value.trim(), key = $('acKey').value.trim();
+    var url = $('acApi').value.trim(), key = $('acKey').value.trim(), from = +$('acFrom').value || 1, cfg = data().config;
     if (url && !/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(url)) { $('acStatus').textContent = '⚠ 주소는 https://script.google.com/macros/s/…/exec 형태여야 해요.'; return; }
-    if (url !== apiUrl()) { data().config.links.certApi = url; A.save(true); A.toast('인증 서버 주소를 저장했어요 — 🚀 바로 게시해야 팀원 인증 페이지가 열려요'); }
+    if (url !== apiUrl() || from !== (+cfg.certFrom || 1)) {
+      cfg.links.certApi = url; cfg.certFrom = from; A.save(true);
+      A.toast('저장했어요 — 🚀 바로 게시하면 ' + C.dayLabel(cfg, from) + '부터 팀원 인증 페이지가 열려요');
+    }
     try {
       localStorage.removeItem(KEY_STORE); sessionStorage.removeItem(KEY_STORE);
       if (key) ($('acRemember').checked ? localStorage : sessionStorage).setItem(KEY_STORE, key);
@@ -86,9 +89,16 @@
   /* ---------------- 검토 ---------------- */
   var ST = { pending: ['검사 대기', 'wait'], approved: ['승인', 'ok'], flagged: ['확인 필요', 'warn'], rejected: ['불인정', 'bad'] };
   function fillDays() {
-    var d = data(), keep = $('acDay').value, h = '<option value="">모든 DAY</option>';
-    for (var i = 1; i <= d.config.days; i++) h += '<option value="' + i + '">' + esc(C.dayLabel(d.config, i)) + '</option>';
+    var d = data(), keep = $('acDay').value, h = '<option value="">모든 DAY</option>', f = '';
+    for (var i = 1; i <= d.config.days; i++) {
+      h += '<option value="' + i + '">' + esc(C.dayLabel(d.config, i)) + '</option>';
+      f += '<option value="' + i + '">' + esc(C.dayLabel(d.config, i)) + '</option>';
+    }
     $('acDay').innerHTML = h; $('acDay').value = keep;
+    // 시작 DAY: 저장된 값. 없으면 — 이미 주소가 있으면(이미 열려 있음) DAY 01, 처음 넣는 거면 내일 (오늘 진행 중인 카톡 인증이 바로 바뀌지 않게)
+    var today = Math.floor((Date.now() + 9 * 3600e3 - Date.parse(d.config.startDate + 'T00:00:00Z')) / 86400e3) + 1;
+    $('acFrom').innerHTML = f;
+    $('acFrom').value = String(+d.config.certFrom || (apiUrl() ? 1 : Math.min(d.config.days, Math.max(1, today + 1))));
   }
   function load() {
     $('acSummary').innerHTML = '<span class="spin"></span> 불러오는 중…';
@@ -183,7 +193,7 @@
         if (v !== 'go') return;
         A.snapshot('자동 인증 반영 직전', true);
         d.ledger = JSON.parse(JSON.stringify(bon.ledger));
-        if ((d.publishedThrough || 0) < upto) d.publishedThrough = upto;
+        if ((d.publishedThrough || 0) < upto && upto >= (+d.config.certFrom || 1)) d.publishedThrough = upto;   // 카톡으로 하던 DAY의 공개 범위는 건드리지 않음
         A.save();
         A.toast('작업본에 반영했어요 — 🚀 바로 게시를 누르세요');
       });

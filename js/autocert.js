@@ -152,6 +152,7 @@
     var teamOf = {}; data.teams.forEach(function (t) { teamOf[t.id] = t; });
     subs.slice().sort(function (a, b) { return String(a.receivedAt).localeCompare(String(b.receivedAt)); }).forEach(function (s) {
       var id = entryIdOf(s);
+      if (+s.day < (+data.config.certFrom || 1)) return;   // 인증 페이지 시작 전(시험 제출 등)은 반영하지 않음
       if (s.status !== 'approved') {
         if (has[id]) { ledger = ledger.filter(function (e) { return e.id !== id; }); has[id] = false; rep.removed.push({ sub: s, id: id }); }
         return;

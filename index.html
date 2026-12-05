@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 </noscript>
 <link rel="preload" as="image" href="assets/brand/title-logo.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -91,6 +91,8 @@
       <div class="map-box" id="mapBox">
         <svg id="map" class="map" role="img" aria-label="팀별 우주 탐사선 위치 지도"></svg>
       </div>
+      <p class="map-hint" aria-hidden="true">👆 옆으로 밀어서 항로 넘겨보기</p>
+      <div class="map-pager" id="mapPager" hidden></div>
       <details class="zones">
         <summary><span>탐사 구역 이름 보기</span><small>지구 → 종강 행성</small></summary>
         <ol class="zone-list" id="zoneList"></ol>
@@ -301,6 +303,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=8" defer></script>
+<script src="js/app.js?v=9" defer></script>
 </body>
 </html>

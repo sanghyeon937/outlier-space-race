@@ -49,20 +49,23 @@
   var maxAll = 0;
   model.snapshots.forEach(function (s) { s.rows.forEach(function (r) { maxAll = Math.max(maxAll, r.ly); }); });
   var scaleMax = Math.max(cfg.goal, Math.ceil(maxAll / 50) * 50);
-  var M = null, ships = {}, secretNodes = [], secretState = null;
+  var M = null, builtOnce = false, ships = {}, secretNodes = [], secretState = null;
   var introPending = false;   // 지도가 화면에 들어올 때 지구에서 현재 위치까지 날아가는 연출
 
-  /* 화면 폭에 따라 두 가지 지도
-   *  - 가로형(데스크톱·태블릿): 왼쪽 지구 → 오른쪽 종강 행성, 팀마다 가로 레인
+  /* 지도는 모든 화면에서 가로형: 왼쪽 지구 → 오른쪽 종강 행성, 팀마다 가로 레인.
+   *  모바일(700px 미만)은 넓게 그린 지도를 옆으로 밀어서 넘겨 본다 (setupPan).
+   *  아래 세로형 코드는 예전 모바일 지도로, 지금은 쓰지 않는다:
    *  - 세로형(모바일, 700px 미만): 아래 지구 → 위 종강 행성. 행성마다 한 줄씩 이름과 거리를 표시하고,
    *    팀마다 세로 기둥을 하나씩 줘서 우주선끼리 겹치지 않게 한다 (우주선 그림은 돌리지 않는다) */
   function layout() {
-    var w = Math.max(280, Math.round(mapBox.clientWidth || 0)), n = Math.max(model.teams.length, 1);
+    var box = Math.max(280, Math.round(mapBox.clientWidth || 0)), n = Math.max(model.teams.length, 1);
+    // 모바일(700px 미만)도 데스크톱과 같은 가로형 지도를 넓게 그리고, 옆으로 밀어서(스와이프) 넘겨 본다
+    var pan = box < 700, w = pan ? Math.round(Math.max(940, Math.min(1200, box * 2.6))) : box;
     if (w >= 700) {
       // 가로형: 행성 크기는 구역 사이 간격에 비례 (좁은 태블릿에서 서로 겹치지 않게)
       var L = 36, Rr = 48, gap = (w - L - Rr) / (scaleMax / 25);
       var pl = Math.max(24, Math.min(44, gap * .6)), zz = Math.round(pl * .24), big = w >= 900;
-      return { vertical: false, W: w, L: L, R: Rr, bottom: 32, pl: pl, zz: zz, wideK: gap >= 80 ? 1.5 : 1.3,
+      return { vertical: false, pan: pan, box: box, W: w, L: L, R: Rr, bottom: 32, pl: pl, zz: zz, wideK: gap >= 80 ? 1.5 : 1.3,
         py0: 46 + zz + pl * .725,                                   // 이름 두 줄 아래, 지그재그 행성의 기준선
         top: Math.round(46 + 2 * zz + pl * 1.45 + 12),              // 레인이 시작되는 높이
         laneH: n > 7 ? 50 : (big ? 60 : 54), sw: big ? 66 : 56, sh: big ? 40 : 34 };
@@ -105,6 +108,8 @@
     var teams = model.teams, n = Math.max(teams.length, 1), V = M.vertical;
     var H = V ? M.top + M.len + M.bottom : M.top + n * M.laneH + M.bottom;
     mapEl.setAttribute('viewBox', '0 0 ' + M.W + ' ' + H);
+    mapEl.style.width = M.pan ? M.W + 'px' : '';
+    setupPan();
     mapEl.classList.toggle('vertical', V);
     mapEl.classList.toggle('roomy', !!M.roomy);
     mapEl.innerHTML = ''; ships = {}; secretNodes = []; secretState = null;
@@ -169,10 +174,11 @@
     });
 
     if (!teams.length) {
-      var mx = V ? (M.laneL + M.laneR) / 2 : M.W / 2, my = V ? M.top + M.len / 2 : M.top + M.laneH / 2 + 5;
+      var mx = V ? (M.laneL + M.laneR) / 2 : (M.pan ? M.box / 2 : M.W / 2), my = V ? M.top + M.len / 2 : M.top + M.laneH / 2 + 5;
       el('text', { x: mx, y: my, 'text-anchor': 'middle', class: 'map-msg' }, mapEl).textContent = '탐사선 발사 대기 중';
     }
     updateMap(snap);
+    if (M.pan) mapCard.style.setProperty('--map-h', mapBox.offsetHeight + 'px');
   }
 
   function drawSecrets(revealed) {
@@ -190,7 +196,62 @@
     });
   }
 
+  /* 모바일 스와이프 지도: 화면 폭만큼씩 페이지로 넘기고, 아래 점으로 위치를 보여준다 */
+  var mapCard = mapBox.parentNode, pager = $('mapPager'), pages = [], panTimer = 0, panTouched = false;
+  function setupPan() {
+    mapBox.classList.toggle('pan', !!M.pan);
+    mapCard.classList.toggle('pan', !!M.pan);
+    var old = mapBox.querySelector('.snap-rail'); if (old) old.remove();
+    pages = [];
+    pager.hidden = !M.pan;
+    if (!M.pan) { pager.innerHTML = ''; return; }
+    // 한 번에 화면의 70%쯤 넘어가도록 페이지를 촘촘히 (앞뒤 페이지가 조금씩 겹쳐 흐름이 끊기지 않게)
+    var span = M.W - M.box, cnt = Math.max(2, Math.ceil(span / (M.box * .7)) + 1);
+    for (var i = 0; i < cnt; i++) pages.push(Math.round(span * i / (cnt - 1)));
+    var rail = document.createElement('div');
+    rail.className = 'snap-rail'; rail.setAttribute('aria-hidden', 'true'); rail.style.width = M.W + 'px';
+    rail.innerHTML = pages.map(function (x) { return '<i style="left:' + x + 'px"></i>'; }).join('');
+    mapBox.appendChild(rail);
+    pager.innerHTML = '<span class="pg-end">🌍 지구</span><span class="pg-dots">' + pages.map(function (x, i) {
+      return '<button type="button" data-pg="' + i + '" aria-label="지도 ' + (i + 1) + '/' + cnt + ' 구간 보기"></button>';
+    }).join('') + '</span><span class="pg-end">종강 행성 🪐</span>';
+    syncPager();
+  }
+  function pageAt() {
+    var x = mapBox.scrollLeft, best = 0;
+    pages.forEach(function (p, i) { if (Math.abs(p - x) < Math.abs(pages[best] - x)) best = i; });
+    return best;
+  }
+  function syncPager() {
+    if (!M || !M.pan) return;
+    var cur = pageAt(), x = mapBox.scrollLeft;
+    each(pager.querySelectorAll('[data-pg]'), function (b, i) { b.setAttribute('aria-current', i === cur); });
+    mapCard.classList.toggle('more-l', x > 4);
+    mapCard.classList.toggle('more-r', x < M.W - M.box - 4);
+  }
+  function panTo(i, smooth) {
+    if (!M || !M.pan || !pages.length) return;
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    mapBox.scrollTo({ left: pages[i], behavior: smooth ? 'smooth' : 'auto' });
+  }
+  function panToLy(ly, smooth) {   // 해당 거리가 보이는 페이지로 (선두 탐사선 따라가기)
+    if (!M || !M.pan || !pages.length) return;
+    // 선두 탐사선과 오른쪽 꼬리표까지 보이는 첫 페이지 (뒤따르는 팀도 최대한 함께 보이게)
+    var want = X(ly) + 150 - M.box, best = pages.length - 1;
+    for (var i = 0; i < pages.length; i++) if (pages[i] >= want) { best = i; break; }
+    panTo(best, smooth);
+  }
+  mapBox.addEventListener('scroll', function () {
+    cancelAnimationFrame(panTimer); panTimer = requestAnimationFrame(syncPager);
+  }, { passive: true });
+  ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) {   // 직접 만져 보면 안내 문구를 숨긴다
+    mapBox.addEventListener(ev, function () { if (!panTouched) { panTouched = true; mapCard.classList.add('panned'); } }, { passive: true });
+  });
+  pager.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b) panTo(+b.dataset.pg, true); });
+
   function updateMap(snap) {
+    if (M.pan) panToLy(snap.rows.reduce(function (m, r) { return Math.max(m, r.ly); }, 0), snap !== model.snapshots[0] && builtOnce);
+    builtOnce = true;
     if (secretState !== snap.revealed) { drawSecrets(snap.revealed); secretState = snap.revealed; }
     var list = [], V = M.vertical;
     // 1) 위치·텍스트를 먼저 모두 적용하고 2) 그다음에 글자 폭을 잰다 (중간에 레이아웃이 계산되면 애니메이션이 튄다)

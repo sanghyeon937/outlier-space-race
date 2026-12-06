@@ -87,7 +87,8 @@ node tools/autocert/autocert.js install      # 자동 실행 켜기: 20분마다
 
 - 기록: `~/Library/Logs/hakjeom-autocert.log`
 - 끄기: `node tools/autocert/autocert.js uninstall`
-- Mac이 잠자기였다면 깨어날 때 바로 실행됩니다. **자정 ~ 12:00 사이에 한 번은 켜져 있어야** 그날 기록이 12:00에 자동 반영됩니다.
+- 매시 1·21·41분에 실행됩니다. Mac이 잠들어 차례를 놓쳤다면 깨어나자마자 한 번 실행됩니다. (Mac이 잠든 동안에는 검사·게시가 멈춥니다)
+- 그날 기록은 **12:00 이후 첫 실행 때** 사이트에 반영됩니다. 12시쯤에는 Mac을 켜 두세요. 꺼져 있었다면 켜는 순간 반영됩니다.
 
 ## 4. 매일 운영
 

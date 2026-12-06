@@ -200,20 +200,24 @@ async function photoTest(conf, file, kind) {
 
 const LABEL = 'kr.outlier.hakjeom-autocert';
 const PLIST = path.join(os.homedir(), 'Library/LaunchAgents', LABEL + '.plist');
-function install() {
+// 매시 1·21·41분에 실행한다. 달력 시각 예약(StartCalendarInterval)은 Mac이 자는 동안 놓친 차례를 깨어나자마자 한 번 실행한다.
+// (전에 쓰던 StartInterval 은 깨어 있는 시간만 세어서, 잠에서 깬 뒤에도 남은 시간을 더 기다렸다)
+const RUN_MINUTES = [1, 21, 41];
+function install(opts) {
   const logFile = path.join(os.homedir(), 'Library/Logs/hakjeom-autocert.log');
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n' +
     '<key>Label</key><string>' + LABEL + '</string>\n' +
     '<key>ProgramArguments</key><array><string>' + process.execPath + '</string><string>' + __filename + '</string><string>run</string></array>\n' +
     '<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>\n' +
-    '<key>StartInterval</key><integer>1200</integer><key>RunAtLoad</key><true/>\n' +
+    '<key>StartCalendarInterval</key><array>' + RUN_MINUTES.map(m => '<dict><key>Minute</key><integer>' + m + '</integer></dict>').join('') + '</array><key>RunAtLoad</key><true/>\n' +
     '<key>StandardOutPath</key><string>' + logFile + '</string><key>StandardErrorPath</key><string>' + logFile + '</string>\n</dict></plist>\n';
+  if (opts && opts.dry) { log(xml + '(시험 실행 — 등록하지 않음)'); return; }
   fs.mkdirSync(path.dirname(PLIST), { recursive: true });
   fs.writeFileSync(PLIST, xml);
   const uid = process.getuid();
   try { execFileSync('launchctl', ['bootout', 'gui/' + uid, PLIST], { stdio: 'ignore' }); } catch (_) {}
   execFileSync('launchctl', ['bootstrap', 'gui/' + uid, PLIST]);
-  log('✓ 자동 실행 켬: 20분마다 검사·게시 (기록: ' + logFile + ')');
+  log('✓ 자동 실행 켬: 매시 ' + RUN_MINUTES.join('·') + '분에 검사·게시 · Mac이 잠들어 놓친 차례는 깨어나면 바로 (기록: ' + logFile + ')');
 }
 function uninstall() {
   try { execFileSync('launchctl', ['bootout', 'gui/' + process.getuid(), PLIST], { stdio: 'ignore' }); } catch (_) {}
@@ -239,7 +243,7 @@ async function main(argv) {
   }
   if (cmd === 'status') return status(conf, lib);
   if (cmd === 'photo') { if (!argv[1]) throw new Error('사용: photo <사진 파일> [--timer | --note] [--model 이름]'); return photoTest(conf, argv[1], argv.includes('--note') ? 'note' : argv.includes('--timer') ? 'timer' : 'study'); }
-  if (cmd === 'install') return install();
+  if (cmd === 'install') return install(opts);
   if (cmd === 'uninstall') return uninstall();
   log('사용: node tools/autocert/autocert.js <check|publish|run|status|photo 파일|install|uninstall> [--dry] [--model 이름]');
 }

@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-05T22:27:39.714Z",
+  "updatedAt": "2026-12-06T04:15:23.974Z",
   "publishedThrough": 0,
   "config": {
     "startDate": "2026-12-06",
@@ -219,6 +219,88 @@ window.RACE_DATA = {
       ]
     }
   ],
-  "ledger": [],
+  "ledger": [
+    {
+      "id": "emxbbvujhwsuy",
+      "day": 1,
+      "team": "tmxa93dspkjdj",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:16.829Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvv4c5y9c",
+      "day": 1,
+      "team": "tmxa93dspfxye",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:17.580Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvvml3aqg",
+      "day": 1,
+      "team": "tmxa93dspjz3z",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:18.237Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvw0yqtj5",
+      "day": 1,
+      "team": "tmxa93dsp3bz3",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:18.754Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvweegdhr",
+      "day": 1,
+      "team": "tmxa93dsp6aub",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:19.238Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvwpyp8n2",
+      "day": 1,
+      "team": "tmxa93dspv6tn",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:19.654Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvx0ungmn",
+      "day": 1,
+      "team": "tmxa93dsppnpk",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:20.046Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvxcef98o",
+      "day": 1,
+      "team": "tmxa93dspahu5",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:20.462Z",
+      "memo": "자동 제안",
+      "pts": 20
+    },
+    {
+      "id": "emxbbvxnzd96u",
+      "day": 1,
+      "team": "tmxa93dspq750",
+      "type": "teamname",
+      "at": "2026-12-06T04:15:20.879Z",
+      "memo": "자동 제안",
+      "pts": 20
+    }
+  ],
   "notes": {}
 };

@@ -3,7 +3,7 @@
  *  1) check   : 인증 서버의 '검사 대기' 제출을 가져와 사진을 로컬 AI(Ollama)로 판독 → 승인 / 확인 필요
  *               타이머 인증은 시각을 서버가 기록했으므로 사진이 공부 장면인지만 본다 (진행 중인 타이머는 끝난 뒤에)
  *  2) publish : 승인된 인증을 race.js 기록에 반영하고(불인정으로 바뀐 것은 빼고) 팀 보너스를 붙여 사이트에 게시
- *               DAY n 기록은 다음 날 12:00부터 공개 (그 전에는 게시하지 않음)
+ *               DAY n 기록은 자정(다음 날 0시)부터 공개 (그 전에는 게시하지 않음)
  *  3) run     : check → publish (자동 실행용. launchd가 20분마다 부름)
  *  기타       : status, photo <사진> (모델 시험), install / uninstall (자동 실행 켜기·끄기)
  * 설정: tools/autocert/config.local.json (저장소에 올라가지 않음) — README.md 참고
@@ -144,7 +144,7 @@ async function publish(conf, lib, opts) {
     const remote = await getRaceJs(conf);
     const data = R.normalize(OPS.parseRaceJs(remote.text));
     const upto = C.revealDay(data.config, opts.now || Date.now());
-    if (upto < 1) { log('아직 공개할 DAY가 없어요 (DAY 01 기록은 다음 날 12:00부터 공개)'); return { changed: false }; }
+    if (upto < 1) { log('아직 공개할 DAY가 없어요 (DAY 01 기록은 그날 자정이 지나면 공개)'); return { changed: false }; }
     const items = (await server(conf, { action: 'admin.list' })).items;
     const synced = C.syncLedger(data, items, upto);
     const bon = C.autoBonuses(Object.assign({}, data, { ledger: synced.ledger }), upto);

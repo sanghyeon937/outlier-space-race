@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>인증하기 · 학점스텔라</title>
-<meta name="description" content="학점스텔라 팀원 공부 인증 — 공부 시작할 때 한 장, 끝날 때 한 장. 시간은 자동으로 재고 다음 날 12:00에 반영됩니다.">
+<meta name="description" content="학점스텔라 팀원 공부 인증 — 공부 시작할 때 한 장, 끝날 때 한 장. 시간은 자동으로 재고 자정에 반영됩니다.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#05060f">
@@ -30,7 +30,7 @@
     <p class="kicker">TRANSMISSION</p>
     <h1>📸 공부 인증하기</h1>
     <p class="sub-day" id="dayLabel">—</p>
-    <p class="sub-lede" id="subLede">공부를 마칠 때마다 각자 올리면 끝! 팀장이 모아서 올릴 필요 없어요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.</p>
+    <p class="sub-lede" id="subLede">공부를 마칠 때마다 각자 올리면 끝! 팀장이 모아서 올릴 필요 없어요.<br>검사를 거쳐 <b>자정</b>에 탐사선이 전진합니다.</p>
   </section>
 
   <div class="sub-closed panel" id="closedBox" hidden></div>
@@ -124,15 +124,15 @@
   <section class="panel sub-mine" id="mineBox" hidden>
     <div class="panel-head"><h2>내 인증 기록</h2><button class="btn small" type="button" id="mineReload">새로고침</button></div>
     <ul class="mine-list" id="mineList"></ul>
-    <p class="fine">검사 대기 → 인정 / 확인 중(운영진이 사진을 직접 확인) / 불인정. 인정된 기록은 다음 날 12:00에 사이트에 반영돼요.</p>
+    <p class="fine">검사 대기 → 인정 / 확인 중(운영진이 사진을 직접 확인) / 불인정. 인정된 기록은 자정에 사이트에 반영돼요. (자정 뒤에 인정되면 그다음 검사 때)</p>
   </section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=11"></script>
-<script src="js/autocert.js?v=4"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/autocert.js?v=5"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>');</script>
-<script src="js/submit.js?v=6"></script>
+<script src="js/submit.js?v=7"></script>
 </body>
 </html>

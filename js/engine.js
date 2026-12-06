@@ -525,7 +525,7 @@
     else lines.push('- 고요한 우주… 특이사항 없음');
     var last = day >= cfg.days;
     lines.push('');
-    if (!last) lines.push('인증 마감: 오늘 23:59', '다음 탐사 현황 공개: 내일 12:00', '');
+    if (!last) lines.push('인증 마감: 오늘 23:59', '다음 탐사 현황 공개: 마감 직후 자정', '');
     else lines.push('모든 활동 인증이 마감되었습니다.', '최종 결과 발표: ' + fmtDate(parseISO(cfg.schedule.results), true), '');
     if (s.leader) {
       var rem = round1(cfg.goal - s.leader.ly);

@@ -16,7 +16,7 @@
   var CAP_MIN = 8 * 60;          // 1인 하루 개인 공부 인정 한도 (engine.js TYPES.study_solo.cap 과 같아야 함)
   var STEP_MIN = 30;             // 30분 단위
   var TOL_MIN = 20;              // 사진 시각과 적은 시각의 허용 차이
-  var REVEAL_HOUR = 12;          // 다음 날 12:00 공개
+  var REVEAL_HOUR = 0;           // 자정 공개 (DAY n 기록은 그날 23:59 마감 직후 공개)
   var GAP_MIN = 120;             // 타이머 인증: 사진과 사진 사이는 최대 2시간까지만 인정 (더 하면 중간에 체크 사진)
   var LONG_GAP_MIN = 240;        // 사진 사이가 이보다 길면 운영진이 확인
   var STALE_MIN = 12 * 60;       // 끝 사진 없이 이만큼 지나면 서버가 닫는다 (마지막 사진까지만 인정)
@@ -63,7 +63,7 @@
     var d = new Date(utcOf(cfg.startDate) + (day - 1) * DAY_MS);
     return 'DAY ' + pad2(day) + ' · ' + (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + '(' + '일월화수목금토'.charAt(d.getUTCDay()) + ')';
   }
-  // 지금 사이트에 공개해도 되는 마지막 DAY (DAY n 기록은 다음 날 12:00 공개)
+  // 지금 사이트에 공개해도 되는 마지막 DAY (DAY n 기록은 다음 날 0시부터 공개)
   function revealDay(cfg, ms) {
     var k = kst(ms), today = Math.floor((utcOf(k.date) - utcOf(cfg.startDate)) / DAY_MS) + 1;
     var d = today - (k.min >= REVEAL_HOUR * 60 ? 1 : 2);

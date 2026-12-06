@@ -440,9 +440,9 @@
 
   function render() {
     var s = model.snapshots[day];
-    $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발 · 매일 정오에 탐사선 위치가 갱신됩니다.'
-      : day === 0 && phase === 'race' && model.maxDay === 0 ? '<b>첫 항해 중</b> · ' + (Date.now() < kstMs(isoAdd(cfg.startDate, 1), 12)
-        ? '첫 탐사 현황은 ' + R.fmtDate(R.dayDate(cfg, 2), true) + ' 12:00에 공개' : '첫 탐사 현황을 곧 공개해요')
+    $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발 · 매일 자정에 탐사선 위치가 갱신됩니다.'
+      : day === 0 && phase === 'race' && model.maxDay === 0 ? '<b>첫 항해 중</b> · ' + (Date.now() < kstMs(isoAdd(cfg.startDate, 1), 0)
+        ? '첫 탐사 현황은 ' + R.fmtDate(R.dayDate(cfg, 1), true) + ' 자정에 공개' : '첫 탐사 현황을 곧 공개해요')
       : day === 0 ? '<b>출발 전</b> · ' + R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발'
       : '<b>DAY ' + R.pad2(day) + '</b> · ' + R.fmtDate(R.dayDate(cfg, day), true) + ' 활동까지 반영';
     $('prevDay').disabled = day <= 0;
@@ -557,7 +557,6 @@
     if (d) parts.unshift([d, '일']);
     return parts.map(function (p) { return '<span class="tu"><b>' + p[0] + '</b><i>' + p[1] + '</i></span>'; }).join('');
   }
-  function hm(ms) { var m = Math.ceil(Math.max(0, ms) / 60000); return (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분'; }
   var endIso = isoAdd(cfg.startDate, cfg.days - 1);
   var st = String(cfg.startTime || '00:00').split(':').map(Number), startMs = kstMs(cfg.startDate, st[0] || 0, st[1] || 0);
   var startLabel = (st[0] || st[1]) ? ' ' + R.pad2(st[0] || 0) + ':' + R.pad2(st[1] || 0) : '';
@@ -572,10 +571,11 @@
     else if (now < startMs) { phase = 'matching'; label = '발사 준비'; title = '탐사선 발사까지'; target = startMs; sub = md(cfg.startDate) + startLabel + ' 출발 · 팀 매칭 발표와 규칙 안내는 오픈채팅방에서 진행합니다.'; }
     else if (now < kstMs(endIso, 23, 59, 59)) {
       var dn = Math.floor((now + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
-      var todayIso = isoAdd(cfg.startDate, dn - 1), noon = kstMs(todayIso, 12);
+      var todayIso = isoAdd(cfg.startDate, dn - 1), midnight = kstMs(todayIso, 0);
       phase = 'race'; label = 'DAY ' + R.pad2(dn) + ' 항해 중'; title = '오늘 인증 마감까지'; target = kstMs(todayIso, 23, 59, 59);
-      sub = (now < noon && dn > 1) ? '오늘 12:00에 탐사 현황이 갱신됩니다. (' + hm(noon - now) + ' 남음)'
-        : (dn < cfg.days ? '다음 탐사 현황 공개: 내일 12:00' : '오늘이 마지막 탐사일입니다!');
+      // 자정 직후 몇 분은 이 Mac이 검사·게시하는 중 (사이트 반영까지 보통 5분 안팎)
+      sub = (dn > 1 && model.maxDay < dn - 1 && now - midnight < 60 * 60e3) ? '어제 탐사 현황을 공개하는 중이에요. 잠시 뒤 새로고침해 주세요.'
+        : (dn < cfg.days ? '오늘 23:59 마감 · 자정에 탐사 현황이 갱신됩니다.' : '오늘이 마지막 탐사일입니다!');
     }
     else if (now < kstMs(sch.results)) { phase = 'review'; label = '최종 검수 중'; title = '최종 결과 발표까지'; target = kstMs(sch.results); sub = '점수 검수와 필기본 심사를 진행하고 있습니다.'; }
     else { phase = 'done'; label = '탐사 종료'; title = '모든 선원 여러분, 수고하셨습니다.'; sub = resultsSub || '종강을 축하합니다!'; }
@@ -603,7 +603,7 @@
    * 인증 서버가 팀별 요약만 준다 (이름 없음): 지금 타이머를 켠 팀원 수(on), 그리고 운영진이 '실시간 위치'까지 켰을 때만
    * 아직 공개 전인 DAY의 공부 시간(분, days) · 필기본 수(notes).
    *   engine   → 공부 중인 팀의 탐사선에 엔진 불꽃, 순위표에 "n명 공부 중"
-   *   position → 거기에 더해 탐사선을 '검사 전 예상 위치'로 (공식 위치 + 공개 전 공부 시간). 점수는 다음 날 12:00에 확정
+   *   position → 거기에 더해 탐사선을 '검사 전 예상 위치'로 (공식 위치 + 공개 전 공부 시간). 점수는 자정에 확정
    * 최신 DAY를 보고 있을 때만 적용한다 (지난 날짜를 넘겨 볼 때는 그날 기록 그대로). 공개 범위는 운영 도구 [자동 인증] 탭에서 바꾼다. */
   var live = null, liveTimer = 0, liveShown = false, CERTV_KEY = 'hakjeom:cert-v', certV2 = false;
   try { certV2 = !!CERT && localStorage.getItem(CERTV_KEY) === '2'; } catch (_) {}
@@ -611,7 +611,7 @@
     return live && live.mode !== 'off' && hasTeams && day === model.maxDay && Date.now() - live.got < 4 * 60e3 ? live : null;   // 4분 넘게 못 받으면 끈다
   }
   function liveOn(id) { var t = live && live.teams[id]; return t ? +t.on || 0 : 0; }
-  // 공개 전 DAY의 공부·필기본을 광년으로 (팀 보너스는 12:00에 더해진다). 지금 공부 중이면 요약 이후 흐른 시간만큼 이어서 (최대 3분)
+  // 공개 전 DAY의 공부·필기본을 광년으로 (팀 보너스는 자정 공개 때 더해진다). 지금 공부 중이면 요약 이후 흐른 시간만큼 이어서 (최대 3분)
   function liveLy(id) {
     var t = live && live.mode === 'position' && live.teams[id];
     if (!t) return 0;
@@ -628,7 +628,7 @@
     if (lv) {
       model.teams.forEach(function (t) { var on = liveOn(t.id); n += on; if (on) tn++; });
       html = (n ? '<span><i class="live-dot"></i>지금 <b>' + n + '명</b> 공부 중 <small>· ' + tn + '팀 엔진 가동</small></span>' : '<span><i class="live-dot off"></i>지금은 모든 탐사선이 쉬는 중</span>') +
-        (lv.mode === 'position' ? '<small class="live-note">탐사선 위치는 <b>검사 전 예상</b>이에요 · 다음 날 12:00에 확정</small>' : '');
+        (lv.mode === 'position' ? '<small class="live-note">탐사선 위치는 <b>검사 전 예상</b>이에요 · 자정에 확정</small>' : '');
     }
     if (strip.hidden !== !lv) strip.hidden = !lv;
     if (lv && html !== liveStrip.html) strip.innerHTML = liveStrip.html = html;
@@ -784,7 +784,7 @@
       '✅ 오늘 총점: 0점 (0광년)\n\n' +
       '📷 이 글 다음에 팀원별 타임스탬프 사진(시작·중간·종료)을 이어서 올려주세요.\n' +
       '📝 필기본은 직접 쓴 필기 사진이나 PDF도 함께 올려주세요.\n' +
-      '⏰ 23:59 마감 · 다음 날 12:00 반영';
+      '⏰ 23:59 마감 · 자정에 반영';
     // 팀원은 오픈채팅방에 따로 올리지 않고 팀장에게 보낸다 (팀장이 하루 한 번 합산해서 올림)
     var MEMBER_TPL = '[학점스텔라 팀원 공부 기록]\n' + dateLine + '\n이름:\n공부 과목:\n시작 시간:\n종료 시간:\n순공부 시간: (식사·휴식 빼고 30분 단위)\n필기본: 없음 / 과목명 · 학습 주제\n\n' +
       '📷 타임스탬프 사진(시작·중간·종료)과 필기본 사진도 함께 보내주세요.';
@@ -827,8 +827,8 @@
       '<p class="note" style="margin:0">모든 활동 인증이 마감됐어요.<br>' + (phase === 'done' ? '최종 결과는 아래 <a href="#awards">시상</a>에서 확인하세요.'
         : '최종 결과는 <b>' + esc(R.fmtDate(R.parseISO(sch.results), true)) + '</b>에 발표해요.') + '</p>'
       : '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
-      '<p class="note" style="margin:0 0 14px">' + (t ? '공부 시작·끝에 사진만 찍으면 시간은 타이머가 재고, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.'
-        : '시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.') + '</p>' +
+      '<p class="note" style="margin:0 0 14px">' + (t ? '공부 시작·끝에 사진만 찍으면 시간은 타이머가 재고, 자동 검사를 거쳐 자정에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.'
+        : '시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 자정에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.') + '</p>' +
       '<a class="btn primary block" href="submit.html">📸 인증하러 가기</a>';
   }
 
@@ -860,7 +860,7 @@
     var items = [
       [sch.recruitStart, sch.recruitEnd, '참가자 모집'],
       [sch.matching, sch.matching, '팀 매칭 발표 · 오픈채팅방 개설'],
-      [cfg.startDate, endIso, '우주 탐사 레이스' + (startLabel ? ' (첫날' + startLabel + ' 출발)' : '') + ' · 매일 정오 현황 공개'],
+      [cfg.startDate, endIso, '우주 탐사 레이스' + (startLabel ? ' (첫날' + startLabel + ' 출발)' : '') + ' · 매일 자정 현황 공개'],
       [endIso, endIso, '23:59 최종 인증 마감'],
       [sch.finalReview, sch.results > sch.finalReview ? isoAdd(sch.results, -1) : sch.finalReview, '점수 검수 · 필기본 심사'],
       [sch.results, sch.results, '최종 순위 발표 · 상금 지급']

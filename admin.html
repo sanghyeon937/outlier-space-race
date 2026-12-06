@@ -147,7 +147,7 @@
     <div class="a-grid">
       <div class="panel">
         <h3>공개 범위</h3>
-        <p class="note" style="margin-top:4px">매일 정오, 전날 활동까지 공개합니다. 이 값까지의 기록만 공개 페이지에 나타납니다.</p>
+        <p class="note" style="margin-top:4px">매일 자정, 전날 활동까지 공개합니다. 이 값까지의 기록만 공개 페이지에 나타납니다.</p>
         <label style="margin-top:10px">공개할 마지막 활동일<select id="pThrough"></select></label>
         <h3 style="margin-top:22px">운영진 코멘트 <span class="muted" id="noteDayLbl"></span></h3>
         <p class="note" style="margin-top:4px">한 줄에 하나씩. 항해 일지에 그대로 추가됩니다. (예: 3팀, 특별 웜홀 보너스 획득)</p>
@@ -204,7 +204,7 @@
       <div class="a-side">
         <div class="panel a-form">
           <h3>인증 서버 연결</h3>
-          <p class="note" style="margin-top:0">팀원이 <a href="submit.html" target="_blank" rel="noopener">인증 페이지</a>에서 <b>공부 시작·끝 사진</b>을 찍으면(타이머 인증) 인증 서버(내 구글 드라이브)에 모이고, 이 Mac의 AI가 검사해서 <b>다음 날 12:00</b>에 자동으로 반영해요. 처음 설치는 <code>tools/autocert/README.md</code>를 보세요.</p>
+          <p class="note" style="margin-top:0">팀원이 <a href="submit.html" target="_blank" rel="noopener">인증 페이지</a>에서 <b>공부 시작·끝 사진</b>을 찍으면(타이머 인증) 인증 서버(내 구글 드라이브)에 모이고, 이 Mac의 AI가 검사해서 <b>자정</b>에 자동으로 반영해요. 처음 설치는 <code>tools/autocert/README.md</code>를 보세요.</p>
           <label>인증 서버 주소 <small class="muted">(Apps Script 웹 앱 URL · 사이트에 공개됨)</small><input id="acApi" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
           <label>인증 페이지 시작 <small class="muted">(이날 0시부터 사이트가 📸 인증하기로 바뀜 · 그 전에는 카톡 인증 안내 그대로)</small><select id="acFrom"></select></label>
           <label>관리자 키 <small class="muted">(이 브라우저에만 저장)</small><input id="acKey" type="password" autocomplete="off" spellcheck="false"></label>
@@ -214,9 +214,9 @@
         </div>
         <div class="panel a-form">
           <h3>실시간 지도</h3>
-          <p class="note" style="margin-top:0">팀원이 타이머로 공부하는 동안 사이트 지도에 무엇을 보여 줄지 정해요. 누르면 <b>1분 안에</b> 모든 화면에 적용돼요. (게시할 필요 없음 · 점수는 그대로 다음 날 12:00에 확정)</p>
+          <p class="note" style="margin-top:0">팀원이 타이머로 공부하는 동안 사이트 지도에 무엇을 보여 줄지 정해요. 누르면 <b>1분 안에</b> 모든 화면에 적용돼요. (게시할 필요 없음 · 점수는 그대로 자정에 확정)</p>
           <div class="ac-live" id="acLive" role="radiogroup" aria-label="실시간 지도 공개 범위">
-            <button type="button" role="radio" aria-checked="false" data-mode="off"><b>끄기</b><small>지금처럼 다음 날 12:00 공개만</small></button>
+            <button type="button" role="radio" aria-checked="false" data-mode="off"><b>끄기</b><small>지금처럼 자정 공개만</small></button>
             <button type="button" role="radio" aria-checked="false" data-mode="engine"><b>🔥 엔진만</b><small>공부 중인 팀의 탐사선에 불꽃 · 위치는 그대로</small></button>
             <button type="button" role="radio" aria-checked="false" data-mode="position"><b>🚀 실시간 위치</b><small>검사 전 예상 위치까지 지도에 표시</small></button>
           </div>
@@ -308,12 +308,12 @@
 <dialog class="a-dialog" id="aDialog" aria-labelledby="aDialogTitle"><div id="aDialogBody"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/engine.js?v=15"></script>
+<script src="js/engine.js?v=16"></script>
 <script src="js/ops.js?v=15"></script>
 <script src="js/teams.js?v=13"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="js/autocert.js?v=4"></script>
+<script src="js/autocert.js?v=5"></script>
 <script src="js/admin.js?v=15"></script>
-<script src="js/autocert-admin.js?v=4"></script>
+<script src="js/autocert-admin.js?v=5"></script>
 </body>
 </html>

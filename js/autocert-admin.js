@@ -206,7 +206,7 @@
     call({ action: 'admin.update', id: s.id, status: status, reasons: reasons, reviewer: '운영진' }).then(function (j) {
       if (!j.updated) { A.toast('⚠ 바뀌지 않았어요. [불러오기]로 새로 읽어 보세요.'); return; }
       s.status = status; s.reasons = reasons; s.reviewer = '운영진';
-      A.toast(s.teamNo + '팀 ' + s.member + ' — ' + ST[status][0] + (status === 'approved' ? ' (12:00 공개 때 반영)' : ''));
+      A.toast(s.teamNo + '팀 ' + s.member + ' — ' + ST[status][0] + (status === 'approved' ? ' (자정 공개 때 반영 · 이미 공개된 날이면 다음 검사 때)' : ''));
       renderList();
     }).catch(function (e) { A.toast('⚠ ' + e.message); });
   }
@@ -225,7 +225,7 @@
   /* ---------------- 작업본에 반영 (Mac이 꺼져 있을 때) ---------------- */
   $('acImport').addEventListener('click', function () {
     var d = data(), upto = C.revealDay(d.config, Date.now());
-    if (upto < 1) { A.toast('아직 공개할 DAY가 없어요 (DAY 01 기록은 다음 날 12:00부터)'); return; }
+    if (upto < 1) { A.toast('아직 공개할 DAY가 없어요 (DAY 01 기록은 그날 자정이 지나면)'); return; }
     call({ action: 'admin.list' }).then(function (j) {
       items = j.items || []; if (j.now) off = j.now - Date.now(); renderList();
       var nd = R.normalize(JSON.parse(JSON.stringify(d)));

@@ -19,10 +19,12 @@ test('DAY 계산: 12/6 12:00 출발 ~ 12/16 23:59 마감 (한국 시간)', () =>
   assert.strictEqual(C.dayISO(CFG, 3), '2026-12-08');
   assert.strictEqual(C.dayLabel(CFG, 11), 'DAY 11 · 12.16(수)');
 });
-test('공개 가능 DAY: DAY n 기록은 다음 날 12:00부터', () => {
-  assert.strictEqual(C.revealDay(CFG, at('2026-12-07T11:59:00+09:00')), 0);
+test('공개 가능 DAY: DAY n 기록은 자정(다음 날 0시)부터', () => {
+  assert.strictEqual(C.revealDay(CFG, at('2026-12-06T23:59:00+09:00')), 0);
+  assert.strictEqual(C.revealDay(CFG, at('2026-12-07T00:00:00+09:00')), 1);
   assert.strictEqual(C.revealDay(CFG, at('2026-12-07T12:00:00+09:00')), 1);
-  assert.strictEqual(C.revealDay(CFG, at('2026-12-09T03:00:00+09:00')), 2, '12/9 새벽: DAY 2(12/7)까지 공개됨');
+  assert.strictEqual(C.revealDay(CFG, at('2026-12-17T00:01:00+09:00')), 11, '마지막 날도 자정에');
+  assert.strictEqual(C.revealDay(CFG, at('2026-12-09T03:00:00+09:00')), 3, '12/9 새벽: DAY 3(12/8)까지 공개됨');
   assert.strictEqual(C.revealDay(CFG, at('2026-12-17T12:00:00+09:00')), 11);
   assert.strictEqual(C.revealDay(CFG, at('2026-12-25T12:00:00+09:00')), 11);
 });

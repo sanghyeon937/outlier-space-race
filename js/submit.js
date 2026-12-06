@@ -78,7 +78,7 @@
     var seg = $('kindSeg');
     if (v === 2) {
       $('subLede').innerHTML = ended ? '본인 확인을 하면 <b>내 인증 기록</b>을 볼 수 있어요.'
-        : '공부 <b>시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.';
+        : '공부 <b>시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.<br>검사를 거쳐 <b>자정</b>에 탐사선이 전진합니다.';
       $('whoTitle').innerHTML = '🧑‍🚀 나는 누구?';
       $('certTitle').innerHTML = '📝 필기본 · ⌨️ 직접 입력';
       seg.innerHTML = '<button type="button" role="tab" data-kind="note">📝 필기본</button><button type="button" role="tab" data-kind="study">⌨️ 직접 입력</button>';
@@ -276,7 +276,7 @@
       if (op === 'start') toast('▶ 타이머 시작! 끝나면 [공부 끝]을 눌러 주세요.');
       else if (op === 'check') toast('📷 체크 완료! ' + clockOf(myState(srvNow()).until) + '까지 인정돼요.');
       else if (it.status === 'rejected') toast('⚠ ' + ((it.reasons || [])[0] || '기록되지 않았어요.'));
-      else toast('✅ ' + C.fmtDur(+it.minutes || 0) + ' 기록! 검사 후 내일 12:00에 반영돼요.');
+      else toast('✅ ' + C.fmtDur(+it.minutes || 0) + ' 기록! 검사 후 자정에 반영돼요.');
     }, function (e) {
       if (me !== who) return;
       held = { op: op, p: p }; tmMsg = e.message;   // 사진은 그대로 두고 [다시 보내기]
@@ -329,7 +329,7 @@
     $('teamBonus').innerHTML =
       '<p class="' + (all ? 'done' : '') + '">' + (all ? '🎉 전원 2시간 달성! <b>+' + R.fmtLy(T.daily2h.per / ppl) + '광년</b> 보너스'
         : '전원 2시간 보너스(+' + R.fmtLy(T.daily2h.per / ppl) + '광년)까지 <b>' + left.join(' · ') + '</b> 남음') + '</p>' +
-      '<p>오늘 우리 팀 예상 <b>+' + R.fmtLy(pts / ppl) + '광년</b> <small>검사 전 · 내일 12:00 반영</small></p>';
+      '<p>오늘 우리 팀 예상 <b>+' + R.fmtLy(pts / ppl) + '광년</b> <small>검사 전 · 자정에 반영</small></p>';
   }
 
   function paint() { layout(); var t = srvNow(); renderTimer(t); renderTeam(t); renderMine(); }
@@ -495,7 +495,7 @@
       if (!r.ok) { showErr(r.errors || [r.error]); return; }
       if (!me) { me = who; showMe(); remember(who); }
       take(r.item);
-      toast('✅ 접수됐어요! 검사 후 내일 12:00에 반영돼요.');
+      toast('✅ 접수됐어요! 검사 후 자정에 반영돼요.');
       if (sent === 'study') { photos.study = [null, null, null]; renderSlots('study'); $('start').value = ''; $('end').value = ''; $('subject').value = ''; fillMinutes(); }
       else { photos.note = [null, null, null, null]; renderSlots('note'); $('noteSubject').value = ''; $('noteTopic').value = ''; }
       paint();

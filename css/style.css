@@ -45,6 +45,8 @@ main { overflow-x: hidden; overflow-x: clip; }   /* 배경 행성이 화면 밖�
 #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 a { color: var(--accent-2); }
 button { font: inherit; color: inherit; letter-spacing: inherit; }
+a, button, summary, label, select, input { touch-action: manipulation; }   /* 두 번 눌러 확대되는 동작 없이 바로 반응 */
+button, .btn, .row { -webkit-tap-highlight-color: transparent; }           /* 누름 표시는 :active 로 직접 그린다 */
 h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
 p, li { text-wrap: pretty; }
 b, strong { font-weight: 700; }
@@ -60,11 +62,11 @@ b, strong { font-weight: 700; }
   backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-size: 14px; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-size: 14px; white-space: nowrap; padding: 12px 0; margin: -12px 0; }   /* 위아래 여백은 누르는 영역만 넓힌다 */
 .brand b { color: var(--accent); font-weight: 800; letter-spacing: .04em; padding-left: 10px; border-left: 1px solid var(--line-2); }
 /* 학생회 OUTLIER 엠블럼·글자 로고 (assets/brand) */
 .brand-mark { flex: 0 0 auto; height: 30px; width: auto; margin: -5px -2px -5px -4px; filter: drop-shadow(0 0 8px rgba(60, 130, 255, .35)); transition: transform .4s var(--ease); }
-.brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); }
+@media (hover: hover) { .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); } }
 .brand-word { flex: 0 0 auto; height: 9px; width: auto; }
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .nav::-webkit-scrollbar { display: none; }
@@ -73,6 +75,45 @@ b, strong { font-weight: 700; }
 @media (max-width: 640px) { .brand .brand-word, .nav .w { display: none; } .brand { gap: 6px; } .brand b { padding-left: 0; border-left: 0; } }
 @media (max-width: 430px) { .topbar { gap: 6px; } .nav a { padding: 7px 8px; font-size: 13.5px; } .brand-mark { height: 26px; } }
 @media (max-width: 400px) { .brand b { display: none; } }
+/* 휴대폰(700px 미만): 머리띠는 화면과 함께 올라간다 (고정하지 않음). 첫 화면은 메뉴를 아래 고정 메뉴(.m-dock)로 내리고 로고만 가운데에 */
+@media (max-width: 699px) {
+  html { scroll-padding-top: 14px; }
+  .home .topbar, .submit-page .topbar { position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; }
+  .home .topbar { justify-content: center; padding-top: 14px; padding-bottom: 0; }
+  .home .nav, .home .brand b { display: none; }
+  .home .brand { gap: 10px; }
+  .home .brand .brand-word { display: block; }
+  .home .brand-mark { height: 30px; }
+}
+
+/* ---------- 휴대폰 하단 메뉴 (첫 화면, 700px 미만) ---------- */
+.m-dock { display: none; }
+@media (max-width: 699px) {
+  .m-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: stretch;
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) var(--safe-b) max(4px, env(safe-area-inset-left, 0px));
+    background: rgba(7, 9, 22, .9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+    border-top: 1px solid var(--line);
+  }
+  .m-dock a {
+    flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 7px 2px 6px; color: var(--muted); text-decoration: none; font-size: 11.5px; font-weight: 600; line-height: 1.2; letter-spacing: 0;
+    -webkit-tap-highlight-color: transparent; transition: color .15s;
+  }
+  .m-dock svg { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .m-dock a.on { color: var(--accent-2); }
+  .m-dock a:active { color: var(--text); }
+  .m-dock .dock-cta { color: var(--accent); font-weight: 800; }
+  .dock-fab {   /* 가운데 인증 버튼: 메뉴 위로 솟은 동그라미 */
+    display: grid; place-items: center; width: 50px; height: 50px; margin-top: -24px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffcc66, #ff8a3d); color: #1d0f00;
+    box-shadow: 0 0 0 5px #070916, 0 8px 22px rgba(255, 140, 60, .35); transition: transform .15s;
+  }
+  .dock-fab svg { width: 25px; height: 25px; stroke-width: 1.9; }
+  .dock-cta:active .dock-fab { transform: scale(.93); }
+  .home .footer { padding-bottom: calc(108px + var(--safe-b)); }   /* 메뉴에 가리지 않게 */
+  .home .toast { bottom: calc(84px + var(--safe-b)); }
+}
 
 /* ---------- buttons ---------- */
 .btn {
@@ -80,16 +121,18 @@ b, strong { font-weight: 700; }
   border: 1px solid var(--line-2); background: rgba(255, 255, 255, .06); color: var(--text); text-decoration: none;
   font-weight: 700; font-size: 15px; cursor: pointer; transition: background .2s, transform .2s; white-space: nowrap;
 }
-.btn:hover { background: rgba(255, 255, 255, .12); transform: translateY(-1px); }
+@media (hover: hover) { .btn:hover { background: rgba(255, 255, 255, .12); transform: translateY(-1px); } }   /* 터치 화면에서는 누른 뒤에도 hover가 남으므로 마우스에서만 */
+.btn:active { transform: scale(.98); }
 .btn.primary { background: linear-gradient(135deg, #ffcc66, #ff8a3d); color: #1d0f00; border-color: transparent; box-shadow: 0 8px 28px rgba(255, 140, 60, .28); }
-.btn.primary:hover { background: linear-gradient(135deg, #ffd680, #ff9a55); }
+@media (hover: hover) { .btn.primary:hover { background: linear-gradient(135deg, #ffd680, #ff9a55); } }
 .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
 .btn.block { width: 100%; }
 .icon-btn {
   flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
   font-size: 22px; line-height: 1; cursor: pointer; transition: .15s; display: grid; place-items: center;
 }
-.icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
+@media (hover: hover) { .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .14); } }
+.icon-btn:active:not(:disabled) { background: rgba(255, 255, 255, .16); }
 .icon-btn:disabled { opacity: .3; cursor: default; }
 
 /* ---------- hero ---------- */
@@ -181,6 +224,18 @@ body[data-phase="race"] #race, body[data-phase="review"] #race, body[data-phase=
   body[data-phase="race"] .status-sub { margin-top: 8px; }
   body[data-phase="race"] #race, body[data-phase="review"] #race, body[data-phase="done"] #race { padding-top: 28px; }
 }
+@media (min-width: 360px) and (max-width: 639px) {
+  /* 레이스 중 휴대폰: 상태 카드를 낮게 — 왼쪽에 상태·제목, 오른쪽에 남은 시간. 지도가 첫 화면에 더 들어온다 */
+  body[data-phase="race"] .status { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 14px 16px; }
+  body[data-phase="race"] .status-label { grid-column: 1; justify-self: start; }
+  body[data-phase="race"] .status-title { grid-column: 1; margin-top: 7px; font-size: 14.5px; }
+  body[data-phase="race"] .countdown { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 5px; }
+  body[data-phase="race"] .tu { flex: 0 0 46px; padding: 6px 0 4px; border-radius: 11px; }
+  body[data-phase="race"] .tu b { font-size: 21px; }
+  body[data-phase="race"] .tu i { font-size: 11.5px; }
+  body[data-phase="race"] .status-sub, body[data-phase="race"] #statusExtra { grid-column: 1 / -1; }
+  body[data-phase="race"] .status-sub { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+}
 
 /* ---------- sections ---------- */
 .section { max-width: var(--maxw); margin: 0 auto; padding: clamp(36px, 6vw, 68px) var(--gutter); }
@@ -207,7 +262,7 @@ h3 { font-size: 17px; font-weight: 700; }
 }
 .tick b { display: block; font-size: 13px; font-weight: 800; color: var(--text); white-space: nowrap; }
 .tick span { font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.tick:hover:not(:disabled) { border-color: var(--line-2); background: rgba(255, 255, 255, .07); }
+@media (hover: hover) { .tick:hover:not(:disabled) { border-color: var(--line-2); background: rgba(255, 255, 255, .07); } }
 .tick[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #4a2a00; }
 .tick[aria-selected="true"] b { color: #1d0f00; }
 .tick:disabled { opacity: .32; cursor: default; }
@@ -236,18 +291,20 @@ h3 { font-size: 17px; font-weight: 700; }
 .map-card.pan::before { left: 0; background: linear-gradient(90deg, rgba(6, 8, 20, .85), transparent); }
 .map-card.pan::after { right: 0; background: linear-gradient(-90deg, rgba(6, 8, 20, .85), transparent); }
 .map-card.more-l::before, .map-card.more-r::after { opacity: 1; }
-.map-hint { display: none; position: absolute; left: 50%; top: calc(var(--map-h, 200px) - 26px); transform: translate(-50%, -50%); z-index: 2; margin: 0; padding: 8px 14px; border-radius: 999px; background: rgba(5, 6, 15, .82); border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; pointer-events: none; animation: hint-nudge 1.6s ease-in-out 3, hint-out .4s ease 6s forwards; transition: opacity .3s; }
+/* 안내 문구는 탐사선을 가리지 않게 지도 아래 점 줄 자리에 띄운다. 떠 있는 동안(.hinting — js/app.js) 점은 숨겼다가 안내가 사라지면 보인다 */
+.map-hint { display: none; position: absolute; left: 50%; top: calc(var(--map-h, 200px) + 24px); transform: translate(-50%, -50%); z-index: 2; margin: 0; font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .map-card.pan .map-hint { display: block; }
-.map-card.panned .map-hint { opacity: 0; }
-@keyframes hint-out { to { opacity: 0; visibility: hidden; } }
+.map-card.pan.hinting .map-hint { opacity: 1; }
+.map-card.pan.hinting.nudge .map-hint { animation: hint-nudge 1.6s ease-in-out 3; }
+.map-pager > * { transition: opacity .3s; }
+.map-card.hinting .map-pager > * { opacity: 0; }
 @keyframes hint-nudge { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(calc(-50% - 10px), -50%); } }
-.map-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.map-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 47px; padding: 5px 14px 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; }
 .map-pager[hidden] { display: none; }
 .pg-dots { display: flex; gap: 2px; }
-.pg-dots button { width: 28px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.pg-dots button { width: 28px; height: 36px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .pg-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .25); transition: .2s; }
 .pg-dots button[aria-current="true"]::before { width: 22px; background: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .map-hint { animation: hint-out .4s ease 6s forwards; } }
 .map text { font-family: var(--font); fill: var(--text); }
 .map .z-ko { font-size: 12.5px; font-weight: 600; fill: var(--soft); }
 .map .z-d { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
@@ -311,17 +368,18 @@ h3 { font-size: 17px; font-weight: 700; }
 @media (max-width: 370px) { .stats { gap: 6px; } .stat { padding: 9px 9px; } .stat span { font-size: 11.5px; letter-spacing: -.03em; } }
 
 /* ---------- leaderboard ---------- */
-.race-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; align-items: start; }
+.race-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; align-items: start; margin-top: 12px; }
 @media (max-width: 900px) { .race-grid { grid-template-columns: 1fr; } }
 .board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .row {
   display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 14px 13px 10px; border-radius: 14px;
   background: rgba(255, 255, 255, .035); border: 1px solid transparent; cursor: pointer; transition: .15s; text-align: left; width: 100%;
 }
-.row:hover { background: rgba(255, 255, 255, .07); border-color: var(--line-2); }
+@media (hover: hover) { .row:hover { background: rgba(255, 255, 255, .07); border-color: var(--line-2); } }
+.row:active { background: rgba(255, 255, 255, .09); }
 .rank { text-align: center; line-height: 1.1; }
 .rank b { display: block; font-weight: 800; font-size: 22px; }
-.rank i { display: block; font-style: normal; font-size: 11px; font-weight: 700; margin-top: 2px; }
+.rank i { display: block; font-style: normal; font-size: 12px; font-weight: 700; margin-top: 2px; }
 .rank.r1 b { color: #ffd166; } .rank.r2 b { color: #d6deff; } .rank.r3 b { color: #ffae7a; }
 .row-main { min-width: 0; display: block; }
 .row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -330,6 +388,13 @@ h3 { font-size: 17px; font-weight: 700; }
 .ship-ic { flex: 0 0 auto; width: 38px; height: 24px; object-fit: contain; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 45%, transparent)); }
 .row-where { display: block; font-size: 13px; color: var(--muted); margin: 3px 0 8px; }
 .row-where .badge { margin-right: 6px; vertical-align: 1px; }
+.row-where:empty { display: none; }
+.where-t { display: inline-block; }   /* 배지 옆에 다 못 들어가면 "○○까지 n광년"이 통째로 다음 줄로 */
+/* 출발선(DAY 0): 아직 순위가 없으므로 순위 칸·진행 막대 없이 참가 팀 목록처럼 간단히 */
+.board.pre .row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; }
+.board.pre .row-where { margin: 4px 0 0; }
+.board.pre .ship-ic { width: 44px; height: 28px; }
+.board.pre .row-num b { font-size: 17px; color: var(--soft); }
 @media (max-width: 480px) {
   .row { gap: 10px; padding: 12px 12px 12px 8px; }
   .row-name strong { white-space: normal; overflow: visible; font-size: 15px; line-height: 1.35; }
@@ -376,7 +441,7 @@ h3 { font-size: 17px; font-weight: 700; }
 .hangar-card::before { content: ""; position: absolute; inset: -30% -30% auto; height: 130px; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 35%, transparent), transparent); opacity: .6; pointer-events: none; }
 .hangar-img { position: relative; aspect-ratio: 16 / 9; margin-bottom: 8px; }   /* 그림은 이 상자 안에서만 */
 .hangar-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: transform .35s var(--ease); }
-.hangar-card:hover .hangar-img img { transform: translateX(6px) rotate(-3deg); }
+@media (hover: hover) { .hangar-card:hover .hangar-img img { transform: translateX(6px) rotate(-3deg); } }
 .hangar-card b { position: relative; font-size: 15.5px; }
 .hangar-card span { position: relative; font-size: 13px; color: var(--muted); line-height: 1.45; }
 .hangar-card em { position: relative; margin-top: 10px; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--text); }
@@ -461,6 +526,15 @@ h3 { font-size: 17px; font-weight: 700; }
 .tpl-panel .tabs { margin-bottom: 0; }
 .tpl-panel .tpl-pre { margin: 10px 0 12px; min-height: 252px; }
 .openchat { margin-top: 16px; }
+@media (max-width: 719px) {
+  /* 인증 페이지를 쓰는 동안(.cert — js/app.js): 순서 → [인증하러 가기] → 확인할 것 → 오픈채팅방 */
+  #verify.cert .verify-grid > div:first-child { display: contents; }
+  #verify.cert .vsteps { order: 1; margin-bottom: 0; }
+  #verify.cert .tpl-panel { order: 2; }
+  #verify.cert .checks { order: 3; }
+  #verify.cert .openchat { order: 4; margin-top: 0; }
+  #verify.cert .openchat .btn { width: 100%; }
+}
 
 /* ---------- awards ---------- */
 .awards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }

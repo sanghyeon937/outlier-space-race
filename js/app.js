@@ -64,8 +64,9 @@
     var pan = box < 700, w = pan ? Math.round(Math.max(940, Math.min(1200, box * 2.6))) : box;
     if (w >= 700) {
       // 가로형: 행성 크기는 구역 사이 간격에 비례 (좁은 태블릿에서 서로 겹치지 않게)
-      var L = 36, Rr = 48, gap = (w - L - Rr) / (scaleMax / 25);
-      var pl = Math.max(24, Math.min(44, gap * .6)), zz = Math.round(pl * .24), big = w >= 900;
+      // 왼쪽 여백(L)은 출발선(0광년)에 선 탐사선 뒤로 엔진 불꽃이 보일 만큼 둔다
+      var big = w >= 900, L = big ? 52 : 46, Rr = 48, gap = (w - L - Rr) / (scaleMax / 25);
+      var pl = Math.max(24, Math.min(44, gap * .6)), zz = Math.round(pl * .24);
       return { vertical: false, pan: pan, box: box, W: w, L: L, R: Rr, bottom: 32, pl: pl, zz: zz, wideK: gap >= 80 ? 1.5 : 1.3,
         py0: 46 + zz + pl * .725,                                   // 이름 두 줄 아래, 지그재그 행성의 기준선
         top: Math.round(46 + 2 * zz + pl * 1.45 + 12),              // 레인이 시작되는 높이
@@ -167,16 +168,18 @@
       ring.setAttribute('stroke-dasharray', '3 4'); ring.setAttribute('opacity', 0);
       var body = el('g', { class: 'body' }, g);
       body.style.animationDelay = (-i * .7) + 's';
+      var fit = null;
       if (!V) {   // 엔진 불꽃: 탐사선 뒤(왼쪽)로 뻗는 물방울 모양. 팀원이 지금 공부 중일 때만 보인다 (.ship.thrust)
         // 뿌리는 탐사선 그림 아래에 숨기고(그림마다 꽁무니 모양이 달라서), 밝은 부분이 꽁무니 밖으로 나오게 길게 그린다
         var fx = -M.sw * .3, fl = M.sw * .8, fh = M.sh * .3;   // 머리는 둥글게(그림 틈으로 잘린 면이 보이지 않게), 꼬리는 뾰족하게
+        fit = el('g', {}, body);   // 출발선 근처에서는 길이를 줄인다 (updateMap)
         el('path', { class: 'flame', fill: 'url(#g-flame)',
-          d: 'M' + fx + ',0 C' + fx + ',' + (-fh * 1.25) + ' ' + (fx - fl * .5) + ',' + (-fh * .8) + ' ' + (fx - fl) + ',0 C' + (fx - fl * .5) + ',' + (fh * .8) + ' ' + fx + ',' + (fh * 1.25) + ' ' + fx + ',0 Z' }, body);
+          d: 'M' + fx + ',0 C' + fx + ',' + (-fh * 1.25) + ' ' + (fx - fl * .5) + ',' + (-fh * .8) + ' ' + (fx - fl) + ',0 C' + (fx - fl * .5) + ',' + (fh * .8) + ' ' + fx + ',' + (fh * 1.25) + ' ' + fx + ',0 Z' }, fit);
       }
       el('image', { href: 'assets/ships/' + sh.id + '.webp', x: -M.sw / 2, y: -M.sh / 2, width: M.sw, height: M.sh, preserveAspectRatio: 'xMidYMid meet' }, body);
       var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .8, class: 'tag-bg' }, g);
       var tx = el('text', { x: 0, y: 4.3, class: 'team-ly', 'text-anchor': V ? 'middle' : 'start' }, g);
-      ships[t.id] = { g: g, trail: trail, lane: lane, bg: bg, tx: tx, ring: ring, team: t, idx: i };
+      ships[t.id] = { g: g, trail: trail, lane: lane, bg: bg, tx: tx, ring: ring, fit: fit, team: t, idx: i };
       g.addEventListener('click', function () { openTeam(t.id); });
       g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTeam(t.id); } });
     });
@@ -206,13 +209,29 @@
 
   /* 모바일 스와이프 지도: 화면 폭만큼씩 페이지로 넘기고, 아래 점으로 위치를 보여준다 */
   var mapCard = mapBox.parentNode, pager = $('mapPager'), pages = [], panTimer = 0, panTouched = false;
+  // "옆으로 밀어서" 안내: 지도 아래 점 줄 자리에 띄우고, 그 줄이 화면에 들어온 뒤 6초쯤 지나면 점으로 바꾼다.
+  // 한 번이라도 밀어 본 기기에서는 다시 띄우지 않는다
+  var HINT_KEY = 'hakjeom:map-swiped', hintTimer = 0, hintIO = null, hintShown = false, panSeen = false;
+  try { panSeen = localStorage.getItem(HINT_KEY) === '1'; } catch (_) {}
+  function hintOff() { clearTimeout(hintTimer); if (hintIO) { hintIO.disconnect(); hintIO = null; } mapCard.classList.remove('hinting', 'nudge'); }
+  function hintOn() {
+    hintShown = true;
+    mapCard.classList.add('hinting');
+    function start() { mapCard.classList.add('nudge'); hintTimer = setTimeout(hintOff, 6500); }
+    if (!('IntersectionObserver' in window)) { start(); return; }
+    hintIO = new IntersectionObserver(function (es) {   // 아래 고정 메뉴에 가리지 않는 높이까지 올라왔을 때부터 센다
+      if (es[0].isIntersecting) { hintIO.disconnect(); hintIO = null; start(); }
+    }, { threshold: 1, rootMargin: '0px 0px -64px 0px' });
+    hintIO.observe(pager);
+  }
   function setupPan() {
     mapBox.classList.toggle('pan', !!M.pan);
     mapCard.classList.toggle('pan', !!M.pan);
     var old = mapBox.querySelector('.snap-rail'); if (old) old.remove();
     pages = [];
     pager.hidden = !M.pan;
-    if (!M.pan) { pager.innerHTML = ''; return; }
+    if (!M.pan) { pager.innerHTML = ''; hintOff(); return; }
+    if (!panSeen && !hintShown) hintOn();
     // 한 번에 화면의 70%쯤 넘어가도록 페이지를 촘촘히 (앞뒤 페이지가 조금씩 겹쳐 흐름이 끊기지 않게)
     var span = M.W - M.box, cnt = Math.max(2, Math.ceil(span / (M.box * .7)) + 1);
     for (var i = 0; i < cnt; i++) pages.push(Math.round(span * i / (cnt - 1)));
@@ -251,9 +270,10 @@
   }
   mapBox.addEventListener('scroll', function () {
     cancelAnimationFrame(panTimer); panTimer = requestAnimationFrame(syncPager);
+    if (panTouched && !panSeen) { panSeen = true; try { localStorage.setItem(HINT_KEY, '1'); } catch (_) {} }   // 직접 밀어 봤다
   }, { passive: true });
   ['touchstart', 'pointerdown', 'wheel'].forEach(function (ev) {   // 직접 만져 보면 안내 문구를 숨긴다
-    mapBox.addEventListener(ev, function () { if (!panTouched) { panTouched = true; mapCard.classList.add('panned'); } }, { passive: true });
+    mapBox.addEventListener(ev, function () { if (!panTouched) { panTouched = true; hintOff(); } }, { passive: true });
   });
   pager.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b) panTo(+b.dataset.pg, true); });
 
@@ -273,6 +293,11 @@
                                   : 'translate(' + M.L + 'px,' + y + 'px) scaleX(' + Math.max(0, x - M.L) + ')';
       s.g.classList.toggle('trapped', trapped);
       s.g.classList.toggle('thrust', on > 0);
+      if (s.fit) {   // 불꽃이 지도 왼쪽 끝에서 잘리지 않게, 출발선 근처에서는 남은 자리만큼만 길게 (가장 길어지는 순간 = 1.12배 기준)
+        var fx = -M.sw * .3, fk = Math.max(.3, (x + fx - 2) / (M.sw * .8 * 1.12));
+        if (fk < 1) s.fit.setAttribute('transform', 'translate(' + fx + ') scale(' + fk.toFixed(3) + ',1) translate(' + (-fx) + ')');
+        else s.fit.removeAttribute('transform');
+      }
       s.ring.setAttribute('opacity', trapped ? 1 : 0);
       s.tx.textContent = V ? Math.round(r.ly) : s.team.no + '팀 · ' + R.fmtLy(r.ly) + (ex >= .05 ? ' +' + R.fmtLy(ex) : '') + '광년';
       s.g.setAttribute('aria-label', R.teamFull(s.team) + ' (' + R.shipOf(s.team).name + '), ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위' +
@@ -349,8 +374,8 @@
 
   function renderStats(s) {
     var box = $('stats');
-    box.hidden = !hasTeams;
-    if (!hasTeams) return;
+    box.hidden = !hasTeams || !day;
+    if (box.hidden) return;
     var L = s.leader, top = null;
     if (day) s.rows.forEach(function (r) { if (r.deltaLy > 0 && (!top || r.deltaLy > top.deltaLy)) top = r; });
     var cells = [
@@ -383,21 +408,22 @@
   }
 
   function renderBoard(s) {
-    var lv = s === model.snapshots[model.maxDay] ? liveView() : null;
+    var lv = s === model.snapshots[model.maxDay] ? liveView() : null, pre = !day;   // pre: 출발선 — 아직 순위가 없다
     var html = s.rows.map(function (r) {
       var t = r.team, pct = Math.max(0, Math.min(100, r.ly / cfg.goal * 100));
       var on = lv && r.bh !== 'trapped' ? liveOn(r.id) : 0, ex = lv && r.bh !== 'trapped' ? liveLy(r.id) : 0;
       var rd = r.rankDelta > 0 ? '<i class="up">▲' + r.rankDelta + '</i>' : (r.rankDelta < 0 ? '<i class="down">▼' + (-r.rankDelta) + '</i>' : '');
       var delta = !day ? '' : (r.deltaLy >= 0 ? '<span class="up">당일 +' + R.fmtLy(r.deltaLy) + '</span>' : '<span class="down">당일 ' + R.fmtLy(r.deltaLy) + '</span>');
       return '<li><button class="row" data-id="' + esc(t.id) + '" style="--c:' + color(t) + '">' +
-        '<span class="rank r' + r.rank + '"><b>' + r.rank + '</b>' + rd + '</span>' +
+        (pre ? '' : '<span class="rank r' + r.rank + '"><b>' + r.rank + '</b>' + rd + '</span>') +
         '<span class="row-main"><span class="row-name">' + shipImg(t) + '<strong>' + esc(R.teamFull(t)) + '</strong></span>' +
-        '<span class="row-where">' + (on ? '<span class="badge live">🔥 ' + on + '명 공부 중</span>' : '') + badges(r) + esc(whereText(r, s)) + '</span>' +
-        '<span class="bar"><i style="--w:' + pct + '%"></i></span></span>' +
+        '<span class="row-where">' + (on ? '<span class="badge live">🔥 ' + on + '명 공부 중</span>' : '') + badges(r) + (pre ? '' : '<span class="where-t">' + esc(whereText(r, s)) + '</span>') + '</span>' +
+        (pre ? '' : '<span class="bar"><i style="--w:' + pct + '%"></i></span>') + '</span>' +
         '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + (ex >= .05 ? '<span class="live-est">검사 전 +' + R.fmtLy(ex) + '</span>' : '') + '</span>' +
         '</button></li>';
     }).join('');
     if (html === renderBoard.html) return;   // 그대로면 건드리지 않는다 (실시간 갱신 때 누르던 줄·초점 유지)
+    $('board').classList.toggle('pre', pre);
     $('board').innerHTML = renderBoard.html = html;
   }
 
@@ -415,6 +441,8 @@
   function render() {
     var s = model.snapshots[day];
     $('dayDate').innerHTML = !hasTeams ? R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발 · 매일 정오에 탐사선 위치가 갱신됩니다.'
+      : day === 0 && phase === 'race' && model.maxDay === 0 ? '<b>첫 항해 중</b> · ' + (Date.now() < kstMs(isoAdd(cfg.startDate, 1), 12)
+        ? '첫 탐사 현황은 ' + R.fmtDate(R.dayDate(cfg, 2), true) + ' 12:00에 공개' : '첫 탐사 현황을 곧 공개해요')
       : day === 0 ? '<b>출발 전</b> · ' + R.fmtDate(R.dayDate(cfg, 1), true) + startLabel + ' 출발'
       : '<b>DAY ' + R.pad2(day) + '</b> · ' + R.fmtDate(R.dayDate(cfg, day), true) + ' 활동까지 반영';
     $('prevDay').disabled = day <= 0;
@@ -638,7 +666,14 @@
       .then(function () { liveTimer = setTimeout(livePoll, next); });
   }
   function liveStart() {
-    if (!CERT || phase !== 'race') return;
+    if (!CERT) return;
+    if (phase !== 'race') {   // 레이스 밖에서는 실시간 표시가 없다. 끝난 뒤 처음 온 기기에서는 인증 방식 안내(타이머 / 사진 3장)만 한 번 맞춘다
+      if ((phase === 'review' || phase === 'done') && !certV2) {
+        fetch(CERT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'live' }), redirect: 'follow' })
+          .then(function (r) { return r.json(); }).then(function (j) { certMode(!!j && j.v >= 2); }).catch(function () {});
+      }
+      return;
+    }
     livePoll();
     setInterval(function () { if (!document.hidden && liveView() && live.mode === 'position') applyLive(true); }, 15e3);   // 사이사이 조금씩 전진
     document.addEventListener('visibilitychange', function () { if (!document.hidden && (!live || Date.now() - live.got > 30e3)) livePoll(); });
@@ -658,6 +693,11 @@
       h += '<a class="btn opt" href="#race">탐사 지도</a>';
     }
     $('heroCta').innerHTML = h;
+    if (phase === 'race') {   // 휴대폰 하단 메뉴 가운데 버튼
+      var dc = $('dockCert');
+      dc.hidden = false;
+      if (CERT) { dc.href = 'submit.html'; dc.setAttribute('aria-label', '공부 인증하러 가기'); }
+    }
 
     if (phase === 'recruit') {
       $('statusExtra').innerHTML = '<div class="apply">' +
@@ -772,6 +812,7 @@
   function verifyCopy() {
     if (!CERT) return;
     var t = certV2, keep = verifyCopy.keep || (verifyCopy.keep = { steps: $('vSteps').innerHTML, cam: $('verifyCam').innerHTML, step: $('verifyStep').innerHTML });
+    var over = phase === 'review' || phase === 'done';   // 레이스가 끝난 뒤: 인증은 마감 — 방법은 기록으로 남기고 버튼만 마감 안내로
     $('verifySub').innerHTML = t ? '팀원 <b>각자</b> 📸 인증하기 페이지에서 <b>공부 시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.'
       : '팀원 <b>각자</b> 📸 인증하기 페이지에 타임스탬프 사진 3장과 공부 시간을 올리면 끝! 팀장이 모을 필요 없어요.';
     $('vSteps').innerHTML = t ? '<li><b>START</b><span>[공부 시작] 누르고 찰칵</span></li><li><b>CHECK</b><span>2시간 넘으면 한 장 더</span></li><li><b>FINISH</b><span>[공부 끝] 누르고 찰칵</span></li>' : keep.steps;
@@ -779,7 +820,13 @@
     $('verifyHow').innerHTML = t ? '본인 확인은 운영진이 DM으로 보낸 <b>개인 링크</b>(또는 PIN)로 해요. 같은 팀원이 지금 공부 중인지도 볼 수 있어요.'
       : '공부를 마칠 때마다 <b>각자</b> 올려요. 본인 확인은 운영진이 DM으로 보낸 <b>개인 PIN</b>으로 해요.';
     $('verifyStep').innerHTML = t ? '쉴 때는 <b>[공부 끝]</b>, 다시 할 때 <b>[공부 시작]</b>. 하루 합계를 <b>30분 단위</b>로 인정해요. <small>1시간 = 1광년</small>' : keep.step;
-    $('tplPanel').innerHTML = '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
+    $('verify').classList.add('cert');   // 휴대폰에서는 [인증하러 가기]를 설명보다 먼저 (css — .cert)
+    $('verifyChat').hidden = over;
+    var oc = $('openChat').querySelector('a'); if (oc) oc.className = 'btn';
+    $('tplPanel').innerHTML = over ? '<div class="panel-head"><h3>📸 인증 마감</h3><span class="muted">수고하셨습니다</span></div>' +
+      '<p class="note" style="margin:0">모든 활동 인증이 마감됐어요.<br>' + (phase === 'done' ? '최종 결과는 아래 <a href="#awards">시상</a>에서 확인하세요.'
+        : '최종 결과는 <b>' + esc(R.fmtDate(R.parseISO(sch.results), true)) + '</b>에 발표해요.') + '</p>'
+      : '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
       '<p class="note" style="margin:0 0 14px">' + (t ? '공부 시작·끝에 사진만 찍으면 시간은 타이머가 재고, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.'
         : '시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.') + '</p>' +
       '<a class="btn primary block" href="submit.html">📸 인증하러 가기</a>';
@@ -833,13 +880,15 @@
 
   /* nav highlight */
   if ('IntersectionObserver' in window) {
-    var links = {};
-    each(document.querySelectorAll('.nav a'), function (a) { links[a.getAttribute('href').slice(1)] = a; });
+    var links = {}, navLinks = document.querySelectorAll('.nav a, .m-dock a[href^="#"]');
+    each(navLinks, function (a) {   // data-also: 따로 메뉴가 없는 구역도 이 메뉴에 불을 켠다 (하단 메뉴의 규칙 ← 인증 방법)
+      (a.getAttribute('href').slice(1) + ' ' + (a.dataset.also || '')).split(' ').forEach(function (id) { if (id) (links[id] = links[id] || []).push(a); });
+    });
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (e.isIntersecting && links[e.target.id]) {
-          for (var k in links) links[k].classList.remove('on');
-          links[e.target.id].classList.add('on');
+          each(navLinks, function (a) { a.classList.remove('on'); });
+          links[e.target.id].forEach(function (a) { a.classList.add('on'); });
         }
       });
     }, { rootMargin: '-45% 0px -50% 0px' });

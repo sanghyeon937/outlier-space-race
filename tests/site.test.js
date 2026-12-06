@@ -41,6 +41,14 @@ test('스크립트 순서: 엔진 → 보조 모듈 → 데이터 → 화면', (
   const s = read('submit.html');
   assert(idx(s, 'js/engine.js') < idx(s, 'js/autocert.js') && idx(s, 'js/autocert.js') < idx(s, 'data/race.js') && idx(s, 'data/race.js') < idx(s, 'js/submit.js'));
 });
+test('index.html: 메뉴(위쪽 · 휴대폰 하단)가 가리키는 구역이 모두 있다', () => {
+  const html = read('index.html'), ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+  const targets = [...html.matchAll(/<a[^>]*\shref="#([^"]+)"/g)].map(m => m[1])
+    .concat([...html.matchAll(/data-also="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
+  assert(targets.length >= 8, '메뉴 링크가 너무 적음: ' + targets.length);
+  targets.forEach(id => assert(ids.has(id), '#' + id + ' 구역 없음'));
+  assert(/<nav class="m-dock"/.test(html), '휴대폰 하단 메뉴 없음');
+});
 test('배포에 인증 페이지가 포함된다', () => {
   assert(/cp -R [^\n]*submit\.html/.test(read('.github/workflows/deploy.yml')), 'deploy.yml cp 목록에 submit.html 없음');
 });

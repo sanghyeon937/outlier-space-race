@@ -92,7 +92,7 @@ b, strong { font-weight: 700; }
   .m-dock {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: stretch;
     padding: 0 max(4px, env(safe-area-inset-right, 0px)) var(--safe-b) max(4px, env(safe-area-inset-left, 0px));
-    background: rgba(7, 9, 22, .9); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+    background: rgba(7, 9, 22, .97); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);   /* 흐림 효과가 없는 브라우저에서도 뒤 글자가 비치지 않게 거의 불투명 */
     border-top: 1px solid var(--line);
   }
   .m-dock a {
@@ -230,7 +230,7 @@ body[data-phase="race"] #race, body[data-phase="review"] #race, body[data-phase=
   body[data-phase="race"] .status-label { grid-column: 1; justify-self: start; }
   body[data-phase="race"] .status-title { grid-column: 1; margin-top: 7px; font-size: 14.5px; }
   body[data-phase="race"] .countdown { grid-column: 2; grid-row: 1 / 3; margin: 0; gap: 5px; }
-  body[data-phase="race"] .tu { flex: 0 0 46px; padding: 6px 0 4px; border-radius: 11px; }
+  body[data-phase="race"] .tu { flex: none; width: 46px; padding: 6px 0 4px; border-radius: 11px; }   /* 폭은 width로 — 사파리는 flex-basis를 칸 너비 계산에 넣지 않아 '초' 칸이 카드 밖으로 밀린다 */
   body[data-phase="race"] .tu b { font-size: 21px; }
   body[data-phase="race"] .tu i { font-size: 11.5px; }
   body[data-phase="race"] .status-sub, body[data-phase="race"] #statusExtra { grid-column: 1 / -1; }

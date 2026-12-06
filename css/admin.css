@@ -201,3 +201,5 @@ a { color: var(--accent-2); }
   .a-dialog > div { padding: 18px 16px calc(18px + var(--safe-b)); }
   .d-btns .btn { flex: 1 1 auto; }
 }
+/* 아주 좁은 화면(360px 미만): 현황 미리보기 표의 마지막 칸이 잘리지 않게 칸 사이를 좁힌다 */
+@media (max-width: 359px) { .a-table th, .a-table td { padding: 8px 4px; } }

@@ -483,6 +483,15 @@ test('인증 서버: 실시간 요약 — 끄기 / 공부 중 인원만 / 실시
   s.call({ action: 'admin.update', key: s.key, id: it.id, status: 'rejected', reasons: ['x'] });
   assert.strictEqual(s.call({ action: 'live' }).teams.t1.on, 1, '운영진이 불인정하면 빠짐');
 });
+test('인증 서버: 진행 중인 타이머는 운영진이 강제 종료만 할 수 있다', () => {
+  const s = server('2026-12-08T14:00:00+09:00'); ready(s);
+  const id = T(s, 'start').item.id;
+  assert.strictEqual(s.call({ action: 'admin.update', key: s.key, id, status: 'approved', reasons: [] }).updated, 0, '진행 중에는 승인할 수 없음');
+  assert.strictEqual(s.rows[0].status, 'open');
+  assert.strictEqual(s.call({ action: 'admin.update', key: s.key, id, status: 'rejected', reasons: ['운영진이 종료'] }).updated, 1);
+  assert.strictEqual(s.rows[0].status, 'rejected');
+  assert(T(s, 'stop').error.includes('진행 중인 공부가 없어요'));
+});
 test('인증 서버: 읽기 요청은 잠그지 않고, 기록을 바꿀 때만 잠금', () => {
   const s = server('2026-12-08T14:00:00+09:00'); ready(s);
   const l0 = s.stat.locks;

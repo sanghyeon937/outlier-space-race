@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 <link rel="stylesheet" href="css/style.css?v=13">
-<link rel="stylesheet" href="css/admin.css?v=14">
+<link rel="stylesheet" href="css/admin.css?v=15">
 </head>
 <body class="admin">
 <header class="topbar">
@@ -204,7 +204,7 @@
       <div class="a-side">
         <div class="panel a-form">
           <h3>인증 서버 연결</h3>
-          <p class="note" style="margin-top:0">팀원이 <a href="submit.html" target="_blank" rel="noopener">인증 페이지</a>에서 사진과 공부 시간을 올리면 인증 서버(내 구글 드라이브)에 모이고, 이 Mac의 AI가 검사해서 <b>다음 날 12:00</b>에 자동으로 반영해요. 처음 설치는 <code>tools/autocert/README.md</code>를 보세요.</p>
+          <p class="note" style="margin-top:0">팀원이 <a href="submit.html" target="_blank" rel="noopener">인증 페이지</a>에서 <b>공부 시작·끝 사진</b>을 찍으면(타이머 인증) 인증 서버(내 구글 드라이브)에 모이고, 이 Mac의 AI가 검사해서 <b>다음 날 12:00</b>에 자동으로 반영해요. 처음 설치는 <code>tools/autocert/README.md</code>를 보세요.</p>
           <label>인증 서버 주소 <small class="muted">(Apps Script 웹 앱 URL · 사이트에 공개됨)</small><input id="acApi" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
           <label>인증 페이지 시작 <small class="muted">(이날 0시부터 사이트가 📸 인증하기로 바뀜 · 그 전에는 카톡 인증 안내 그대로)</small><select id="acFrom"></select></label>
           <label>관리자 키 <small class="muted">(이 브라우저에만 저장)</small><input id="acKey" type="password" autocomplete="off" spellcheck="false"></label>
@@ -213,8 +213,19 @@
           <p class="gh-status" id="acStatus"></p>
         </div>
         <div class="panel a-form">
+          <h3>실시간 지도</h3>
+          <p class="note" style="margin-top:0">팀원이 타이머로 공부하는 동안 사이트 지도에 무엇을 보여 줄지 정해요. 누르면 <b>1분 안에</b> 모든 화면에 적용돼요. (게시할 필요 없음 · 점수는 그대로 다음 날 12:00에 확정)</p>
+          <div class="ac-live" id="acLive" role="radiogroup" aria-label="실시간 지도 공개 범위">
+            <button type="button" role="radio" aria-checked="false" data-mode="off"><b>끄기</b><small>지금처럼 다음 날 12:00 공개만</small></button>
+            <button type="button" role="radio" aria-checked="false" data-mode="engine"><b>🔥 엔진만</b><small>공부 중인 팀의 탐사선에 불꽃 · 위치는 그대로</small></button>
+            <button type="button" role="radio" aria-checked="false" data-mode="position"><b>🚀 실시간 위치</b><small>검사 전 예상 위치까지 지도에 표시</small></button>
+          </div>
+          <p class="gh-status" id="acLiveStatus"></p>
+          <div id="acNow"></div>
+        </div>
+        <div class="panel a-form">
           <h3>팀원 PIN</h3>
-          <p class="note" style="margin-top:0">팀원마다 6자리 PIN을 만들어 인증 서버에 등록해요. PIN은 <b>사이트·저장소에 올라가지 않아요.</b> 팀이나 팀원을 바꾼 뒤에도 다시 누르면 되고, 기존 PIN은 그대로 유지돼요.</p>
+          <p class="note" style="margin-top:0">팀원마다 6자리 PIN을 만들어 인증 서버에 등록해요. PIN은 <b>사이트·저장소에 올라가지 않아요.</b> 팀이나 팀원을 바꾼 뒤에도 다시 누르면 되고, 기존 PIN은 그대로 유지돼요. [DM 문구 복사]에는 누르면 바로 들어가는 <b>개인 링크</b>가 들어 있어요.</p>
           <div class="f-btns"><button class="btn primary" type="button" id="acSetup">서버에 팀·PIN 등록</button><button class="btn" type="button" id="acPins">PIN 목록 보기</button></div>
           <div id="acPinList"></div>
         </div>
@@ -222,7 +233,7 @@
       <div class="panel">
         <div class="panel-head"><h3>인증 검토</h3>
           <div class="f-row tight"><select id="acDay"></select><select id="acFilter">
-            <option value="todo">확인 필요 · 검사 대기</option><option value="approved">승인</option><option value="rejected">불인정</option><option value="all">전체</option>
+            <option value="todo">확인 필요 · 검사 대기</option><option value="open">타이머 진행 중</option><option value="approved">승인</option><option value="rejected">불인정</option><option value="all">전체</option>
           </select><button class="btn small" type="button" id="acLoad">불러오기</button></div>
         </div>
         <p class="note" style="margin-top:0" id="acSummary">관리자 키를 저장하면 제출 목록을 볼 수 있어요.</p>
@@ -301,8 +312,8 @@
 <script src="js/ops.js?v=15"></script>
 <script src="js/teams.js?v=13"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="js/autocert.js?v=3"></script>
+<script src="js/autocert.js?v=4"></script>
 <script src="js/admin.js?v=15"></script>
-<script src="js/autocert-admin.js?v=3"></script>
+<script src="js/autocert-admin.js?v=4"></script>
 </body>
 </html>

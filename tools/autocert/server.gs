@@ -107,8 +107,10 @@ function route_(req, env) {
       var items = req.items || [{ id: req.id, status: req.status, reasons: req.reasons, reviewer: req.reviewer }];
       for (var i = 0; i < items.length; i++) if (STATUSES.indexOf(items[i].status) < 0) return { ok: false, error: '알 수 없는 상태: ' + items[i].status };
       return env.lock(function () {
-        var done = 0;
+        var done = 0, cur = {};
+        env.list().forEach(function (r) { cur[r.id] = r.status; });
         items.forEach(function (u) {
+          if (cur[String(u.id)] === 'open' && u.status !== 'rejected') return;   // 진행 중인 타이머는 끝난 뒤에 검사한다 (강제 종료만 가능)
           if (env.update(String(u.id), { status: u.status, reasons: u.reasons || [], reviewer: String(u.reviewer || ''), updatedAt: new Date(env.now()).toISOString() })) done++;
         });
         env.cacheDel('live');

@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-06T10:01:27.304Z",
+  "updatedAt": "2026-12-06T14:00:31.441Z",
   "publishedThrough": 0,
   "config": {
     "startDate": "2026-12-06",
@@ -300,6 +300,45 @@ window.RACE_DATA = {
       "at": "2026-12-06T04:15:20.879Z",
       "memo": "자동 제안",
       "pts": 20
+    },
+    {
+      "id": "emxbqbfjx82tj",
+      "day": 1,
+      "team": "tmxa93dspkjdj",
+      "type": "study_solo",
+      "qty": 2,
+      "member": "우영",
+      "pts": 20,
+      "at": "2026-12-06T10:59:18.525Z"
+    },
+    {
+      "id": "emxbqbmldtwnn",
+      "day": 1,
+      "team": "tmxa93dspkjdj",
+      "type": "study_solo",
+      "qty": 2,
+      "member": "상현",
+      "pts": 20,
+      "at": "2026-12-06T10:59:27.649Z"
+    },
+    {
+      "id": "emxbqc0vggk96",
+      "day": 1,
+      "team": "tmxa93dspkjdj",
+      "type": "study_solo",
+      "qty": 3,
+      "member": "이준",
+      "pts": 30,
+      "at": "2026-12-06T10:59:46.156Z"
+    },
+    {
+      "id": "emxbqc8rob443",
+      "day": 1,
+      "team": "tmxa93dspkjdj",
+      "type": "daily2h",
+      "at": "2026-12-06T10:59:56.388Z",
+      "memo": "자동 제안",
+      "pts": 50
     }
   ],
   "notes": {}

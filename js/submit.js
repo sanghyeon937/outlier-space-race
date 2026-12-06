@@ -43,6 +43,8 @@
     $('closedBox').hidden = false;
     if (noSvc) $('whoForm').hidden = true;
   }
+  var ended = !noSvc && !day && now >= win.start;   // 레이스가 끝난 뒤: 새 인증은 없고 내 기록만 본다 (규칙·우리 팀 현황은 접는다)
+  if (ended) $('whoBtn').textContent = '내 기록 보기';
 
   /* ---------------- 서버 ---------------- */
   function api(body) {
@@ -61,20 +63,22 @@
   function openSess() { return mine.filter(function (x) { return x.kind === 'timer' && x.status === 'open'; })[0] || null; }
   function layout() {
     var can = !closed;   // 오늘 새로 인증할 수 있는 상태
-    $('rulesBox').hidden = !(V === 2 && !noSvc);
+    $('rulesBox').hidden = !(V === 2 && !noSvc && !ended);
     $('certForm').hidden = !(can && (V === 1 || (V === 2 && me)));
     $('timerBox').hidden = !(V === 2 && me && (can || openSess()));   // 대회가 끝난 뒤에도 진행 중이던 공부는 끝낼 수 있게
     document.body.classList.toggle('in', V === 2 && !!me);              // 들어온 뒤에는 타이머가 맨 위로 (css/submit.css)
-    $('teamBox').hidden = !(V === 2 && me && team);
+    $('teamBox').hidden = !(V === 2 && me && team && !ended);
     $('mineBox').hidden = !me;
   }
   function setMode(v) {
     if (V === v) { layout(); return; }
     V = v;
     document.body.classList.toggle('v2', v === 2);
+    $('whoBtn').classList.toggle('primary', v === 2);   // 타이머 인증에서는 들어오기 전 화면의 주 버튼
     var seg = $('kindSeg');
     if (v === 2) {
-      $('subLede').innerHTML = '공부 <b>시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.';
+      $('subLede').innerHTML = ended ? '본인 확인을 하면 <b>내 인증 기록</b>을 볼 수 있어요.'
+        : '공부 <b>시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.';
       $('whoTitle').innerHTML = '🧑‍🚀 나는 누구?';
       $('certTitle').innerHTML = '📝 필기본 · ⌨️ 직접 입력';
       seg.innerHTML = '<button type="button" role="tab" data-kind="note">📝 필기본</button><button type="button" role="tab" data-kind="study">⌨️ 직접 입력</button>';

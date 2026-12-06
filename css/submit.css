@@ -12,9 +12,9 @@
 .sub-form h2, .sub-mine h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; }
 .step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #1d0f00; font-size: 14px; font-weight: 800; }
 #whoFields { display: flex; flex-direction: column; gap: 14px; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }   /* minmax(0, …): 좁은 화면에서 시각 입력칸이 칸 밖으로 밀려나지 않게 */
 .submit-page label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
-.submit-page label small { font-weight: 500; }
+.submit-page label small { font-weight: 500; font-size: 12px; }
 .submit-page input, .submit-page select {
   font: inherit; font-size: 16px;   /* 16px 미만이면 아이폰이 입력할 때 화면을 확대한다 */
   color: var(--text); background: rgba(0, 0, 0, .35); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; width: 100%; min-width: 0; min-height: 48px;
@@ -85,7 +85,7 @@
 .timer.hold .tm-state { background: rgba(255, 181, 71, .16); color: var(--accent); }
 .tm-today { font-size: 13.5px; color: var(--soft); }
 .tm-today b { color: var(--accent); font-size: 15px; }
-.tm-today small { color: var(--muted); }
+.tm-today small { color: var(--muted); font-size: 12px; }
 .tm-clock { font-size: clamp(46px, 16vw, 70px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--muted); padding: 6px 0 2px; }
 .timer.on .tm-clock { color: var(--text); text-shadow: 0 0 30px rgba(94, 231, 255, .35); }
 .timer.hold .tm-clock { color: var(--accent); }
@@ -97,9 +97,9 @@
 .tm-btns.two { grid-template-columns: 1fr 1fr; }
 .tm-retry { padding: 12px; border-radius: 12px; background: rgba(255, 93, 115, .1); border: 1px solid rgba(255, 93, 115, .35); text-align: left; }
 .tm-retry p { margin: 0 0 10px; color: #ffb3be; font-size: 13.5px; }
-.tm-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
-.linkbtn { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.linkbtn:hover { color: var(--soft); }
+.tm-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; margin: -6px 0 -8px; }
+.linkbtn { background: none; border: 0; min-height: 44px; padding: 10px 6px; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }   /* 작은 글씨여도 손가락으로 누르기 쉽게 */
+.linkbtn:hover, .linkbtn:active { color: var(--soft); }
 
 /* ---------- 🛰 우리 팀 ---------- */
 .sub-team h2 { font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -125,9 +125,21 @@
 .team-bonus small { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .team-list li.on .dot { animation: none; } }
 
-/* 본인 확인을 마친 뒤(타이머 인증): 타이머 → 우리 팀 → 규칙 → 필기본·직접 입력 → 내 기록 순서로, 본인 확인은 한 줄로 */
-.submit-page.in #rulesBox { order: 1; }
+/* 타이머 인증: 들어오기 전에는 본인 확인을 먼저(규칙은 그 아래), 들어온 뒤에는 타이머 → 우리 팀 → 규칙 → 필기본·직접 입력 → 내 기록 순서로. 본인 확인은 한 줄로 */
+.submit-page.v2 #rulesBox { order: 1; }
 .submit-page.in #certForm { order: 2; }
 .submit-page.in #mineBox { order: 3; }
 .submit-page.in #whoForm { padding: 0; border: 0; background: none; }
 .submit-page.in #whoTitle { display: none; }
+/* 본인 확인을 마치면 머리말을 줄여서 타이머가 화면 위쪽에 오게 한다 (설명은 3줄 규칙에 그대로 있다) */
+.submit-page.in .sub-head .kicker, .submit-page.in .sub-lede { display: none; }
+.submit-page.in .sub-head { padding-top: 0; }
+.submit-page.in .sub-head h1 { font-size: 22px; }
+.submit-page.in .sub-day { margin-top: 4px; font-size: 14.5px; }
+
+/* ---------- 휴대폰: 손가락으로 누르기 쉬운 크기 ---------- */
+.submit-page .btn.small { min-height: 40px; padding: 0 14px; }
+@media (max-width: 699px) {
+  .sub-main { padding-top: 8px; }
+  .submit-page .nav a { padding: 11px 12px; }
+}

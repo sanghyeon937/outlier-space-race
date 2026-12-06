@@ -50,9 +50,15 @@ function doPost(e) {
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ------------------------- 요청 처리 (테스트에서 가짜 env 로 그대로 실행) ------------------------- */
+// 모든 응답에 서버 버전(v)을 붙인다 — 페이지가 예전 서버(버전 없음)와 구별해서, 예전 서버일 때는 예전 화면으로 동작한다
 function handle_(req, env) {
+  var res = route_(req, env);
+  if (res && typeof res === 'object' && res.v == null) res.v = VERSION;
+  return res;
+}
+function route_(req, env) {
   var C = globalThis.RaceCert, a = String(req && req.action || '');
-  if (a === 'ping') return { ok: true, v: VERSION, ready: !!env.getJSON('RACE'), members: (env.getJSON('MEMBERS') || []).length };
+  if (a === 'ping') return { ok: true, ready: !!env.getJSON('RACE'), members: (env.getJSON('MEMBERS') || []).length };
   if (a === 'live') return live_(env, C);
 
   if (a === 'submit' || a === 'mine' || a === 'team' || a.indexOf('timer.') === 0) {
@@ -67,7 +73,7 @@ function handle_(req, env) {
   if (a.indexOf('admin.') === 0) {
     var key = env.getProp('ADMIN_KEY');
     if (!key || String(req.key || '') !== key) return { ok: false, error: '관리자 키가 맞지 않아요.' };
-    if (a === 'admin.ping') return { ok: true, v: VERSION, mode: liveMode_(env), ready: !!env.getJSON('RACE'), members: (env.getJSON('MEMBERS') || []).length, count: env.list().length };
+    if (a === 'admin.ping') return { ok: true, mode: liveMode_(env), ready: !!env.getJSON('RACE'), members: (env.getJSON('MEMBERS') || []).length, count: env.list().length };
     if (a === 'admin.getMembers') return { ok: true, members: env.getJSON('MEMBERS') || [], race: env.getJSON('RACE') };
     if (a === 'admin.setup') {
       var c = req.race || {}, ms = req.members;
@@ -222,7 +228,10 @@ function timer_(op, req, env, me, C) {
 
   // 사진 저장은 잠금 밖에서 (오래 걸림). 시각은 요청을 받은 순간(now)
   var id = op === 'start' ? uid_(env, now) : cur.id, n = op === 'start' ? 1 : (cur.photos || []).length + 1;
-  var shot = { fileId: env.savePhoto(op === 'start' ? day : cur.day, id + '-' + n + '.jpg', ph.data, ph.mime || 'image/jpeg'), dhash: String(ph.dhash || '').slice(0, 16), at: now };
+  // 같은 체크 사진이 방금 이미 들어와 있으면(전송이 끊겨 다시 보낸 것) 한 번만 기록
+  var lastShot = cur && (cur.photos || [])[(cur.photos || []).length - 1], hash = String(ph.dhash || '').slice(0, 16);
+  if (op === 'check' && lastShot && hash && lastShot.dhash === hash && now - (+lastShot.at || 0) < 120000 && (cur.photos || []).length > 1) return { ok: true, now: env.now(), item: publicRow_(cur) };
+  var shot = { fileId: env.savePhoto(op === 'start' ? day : cur.day, id + '-' + n + '.jpg', ph.data, ph.mime || 'image/jpeg'), dhash: hash, at: now, shotAt: ph.shotAt ? String(ph.shotAt).slice(0, 19) : null };
 
   return env.lock(function () {
     var again = openOf(mineRows());
@@ -293,7 +302,7 @@ function team_(env, me, C) {
     return { name: m.name, on: o.on, open: !!o.open, since: o.since, last: o.last, until: o.until, days: days };
   });
   teamRows.forEach(function (r) { if (r.kind === 'note' && r.status !== 'rejected' && r.status !== 'flagged') notes[r.day] = (notes[r.day] || 0) + 1; });
-  return { ok: true, v: VERSION, now: now, mode: liveMode_(env), members: members, notes: notes, items: mine_(rows, me) };
+  return { ok: true, now: now, mode: liveMode_(env), members: members, notes: notes, items: mine_(rows, me) };
 }
 
 /* ------------------------- 실시간 요약 (누구나 · 이름 없이 팀별 숫자만) ------------------------- */
@@ -303,7 +312,7 @@ function live_(env, C) {
   if (hit) { try { out = JSON.parse(hit); } catch (x) { out = null; } }
   if (!out) {
     var mode = liveMode_(env), race = env.getJSON('RACE');
-    out = { ok: true, v: VERSION, now: env.now(), mode: mode };
+    out = { ok: true, now: env.now(), mode: mode };
     if (mode !== 'off' && race) {
       var t = C.liveTeams(race, env.list(), out.now);
       out.teams = {};

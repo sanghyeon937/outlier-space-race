@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>인증하기 · 학점스텔라</title>
-<meta name="description" content="학점스텔라 팀원 공부 인증 — 타임스탬프 사진 3장과 공부 시간을 올리면 다음 날 12:00에 반영됩니다.">
+<meta name="description" content="학점스텔라 팀원 공부 인증 — 공부 시작할 때 한 장, 끝날 때 한 장. 시간은 자동으로 재고 다음 날 12:00에 반영됩니다.">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#05060f">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/submit.css?v=1">
+<link rel="stylesheet" href="css/submit.css?v=2">
 </head>
 <body class="submit-page">
 <header class="topbar">
@@ -29,13 +30,20 @@
     <p class="kicker">TRANSMISSION</p>
     <h1>📸 공부 인증하기</h1>
     <p class="sub-day" id="dayLabel">—</p>
-    <p class="sub-lede">공부를 마칠 때마다 각자 올리면 끝! 팀장이 모아서 올릴 필요 없어요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.</p>
+    <p class="sub-lede" id="subLede">공부를 마칠 때마다 각자 올리면 끝! 팀장이 모아서 올릴 필요 없어요.<br>검사를 거쳐 <b>다음 날 12:00</b>에 탐사선이 전진합니다.</p>
   </section>
 
   <div class="sub-closed panel" id="closedBox" hidden></div>
 
+  <!-- 타이머 인증일 때만: 3줄 규칙 -->
+  <section class="panel rules3" id="rulesBox" hidden>
+    <h2>📌 3줄 규칙</h2>
+    <ol id="rulesList"></ol>
+    <p class="fine" id="rulesMore"></p>
+  </section>
+
   <form class="panel sub-form" id="whoForm" autocomplete="off">
-    <h2><span class="step-n">1</span>나는 누구?</h2>
+    <h2 id="whoTitle"><span class="step-n">1</span>나는 누구?</h2>
     <div class="who-done" id="whoDone" hidden><span id="whoText"></span><button class="btn small" type="button" id="whoChange">바꾸기</button></div>
     <div id="whoFields">
       <div class="row2">
@@ -44,18 +52,50 @@
       </div>
       <label><span>개인 PIN <small>(운영진이 DM으로 보내 준 6자리 숫자)</small></span><input id="pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="off" placeholder="●●●●●●" required></label>
       <label class="check"><input type="checkbox" id="remember" checked><span>이 휴대폰에 기억하기 <small>— 다른 사람과 같이 쓰는 기기라면 끄세요</small></span></label>
-      <button class="btn block" type="submit" id="whoBtn">확인하고 내 기록 보기</button>
+      <button class="btn block" type="submit" id="whoBtn">확인하고 시작하기</button>
     </div>
   </form>
 
-  <form class="panel sub-form" id="certForm" autocomplete="off" novalidate>
-    <h2><span class="step-n">2</span>무엇을 인증할까요?</h2>
+  <!-- ⏱ 타이머 인증 -->
+  <section class="panel timer idle" id="timerBox" hidden>
+    <div class="tm-top"><span class="tm-state" id="tmState">대기 중</span><span class="tm-today" id="tmToday"></span></div>
+    <div class="tm-clock" id="tmClock">00:00:00</div>
+    <p class="tm-sub" id="tmSub"></p>
+    <div class="tm-warn" id="tmWarn" hidden></div>
+    <div class="tm-btns" id="tmBtns">
+      <button class="btn primary block big" type="button" id="tmStart">▶ 공부 시작</button>
+      <button class="btn block big" type="button" id="tmCheck" hidden>📷 중간 체크</button>
+      <button class="btn primary block big" type="button" id="tmStop" hidden>■ 공부 끝</button>
+    </div>
+    <div class="tm-retry" id="tmRetry" hidden>
+      <p>⚠ 사진이 아직 전송되지 않았어요. 인터넷 연결을 확인하고 다시 보내 주세요.</p>
+      <button class="btn primary block" type="button" id="tmRetryBtn">다시 보내기</button>
+    </div>
+    <p class="fine tm-foot">
+      <button class="linkbtn" type="button" id="tmPick">카메라가 안 열리면 누르세요</button>
+      <button class="linkbtn" type="button" id="tmCancel" hidden>잘못 눌렀어요 (이 기록 취소)</button>
+    </p>
+    <input type="file" accept="image/*" capture="environment" id="camShot" hidden>
+    <input type="file" accept="image/*" id="camPick" hidden>
+  </section>
+
+  <!-- 🛰 우리 팀 -->
+  <section class="panel sub-team" id="teamBox" hidden>
+    <div class="panel-head"><h2 id="teamTitle">🛰 우리 팀</h2><span class="muted" id="teamNow"></span></div>
+    <ul class="team-list" id="teamList"></ul>
+    <div class="team-bonus" id="teamBonus"></div>
+    <p class="fine" id="teamFine">같은 팀원끼리만 보여요. 오늘 시간은 검사 전 기준이라 달라질 수 있어요.</p>
+  </section>
+
+  <form class="panel sub-form" id="certForm" autocomplete="off" novalidate hidden>
+    <h2 id="certTitle"><span class="step-n">2</span>무엇을 인증할까요?</h2>
     <div class="seg" role="tablist" id="kindSeg">
       <button type="button" role="tab" data-kind="study" aria-selected="true">📚 공부 인증</button>
       <button type="button" role="tab" data-kind="note" aria-selected="false">📝 필기본</button>
     </div>
 
     <div id="studyFields">
+      <p class="hint" id="studyWhen" hidden>⌨️ 타이머를 켜지 못했을 때만 쓰세요. 시작·종료 시각을 직접 적고 <b>타임스탬프 사진 3장</b>을 올려야 해요.</p>
       <label><span>공부 과목 <small>(선택)</small></span><input id="subject" maxlength="40" placeholder="예: 경영통계"></label>
       <div class="row2">
         <label>시작 시각<input id="start" type="time" step="60" required></label>
@@ -89,8 +129,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/engine.js?v=11"></script>
-<script src="js/autocert.js?v=3"></script>
+<script src="js/autocert.js?v=4"></script>
 <script>document.write('<script src="data/race.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>');</script>
-<script src="js/submit.js?v=3"></script>
+<script src="js/submit.js?v=4"></script>
 </body>
 </html>

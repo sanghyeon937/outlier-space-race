@@ -62,3 +62,70 @@
 .st.warn { background: rgba(255, 181, 71, .15); color: var(--accent); }
 .st.bad { background: rgba(255, 107, 127, .15); color: var(--danger); }
 .st.wait { color: var(--soft); }
+.st.live { background: rgba(94, 231, 255, .14); color: var(--accent-2); }
+
+/* ---------- 3줄 규칙 ---------- */
+.rules3 h2 { font-size: 17px; margin-bottom: 12px; }
+.rules3 ol { list-style: none; counter-reset: rule; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.rules3 li { counter-increment: rule; display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; align-items: start; }
+.rules3 li::before { content: counter(rule); grid-row: 1 / span 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(94, 231, 255, .14); color: var(--accent-2); font-size: 14px; font-weight: 800; }
+.rules3 li b { font-size: 15.5px; line-height: 1.5; }
+.rules3 li small { grid-column: 2; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.rules3 .fine { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+
+/* ---------- ⏱ 타이머 ---------- */
+.timer { display: flex; flex-direction: column; gap: 12px; text-align: center; transition: border-color .4s, box-shadow .4s; }
+.timer.on { border-color: rgba(94, 240, 160, .45); box-shadow: 0 0 34px rgba(94, 240, 160, .08) inset; }
+.timer.hold { border-color: rgba(255, 181, 71, .5); }
+.tm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; }
+.tm-state { flex: 0 0 auto; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--soft); font-size: 13px; font-weight: 700; }
+.timer.on .tm-state { background: rgba(94, 240, 160, .15); color: var(--good); }
+.timer.hold .tm-state { background: rgba(255, 181, 71, .16); color: var(--accent); }
+.tm-today { font-size: 13.5px; color: var(--soft); }
+.tm-today b { color: var(--accent); font-size: 15px; }
+.tm-today small { color: var(--muted); }
+.tm-clock { font-size: clamp(46px, 16vw, 70px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--muted); padding: 6px 0 2px; }
+.timer.on .tm-clock { color: var(--text); text-shadow: 0 0 30px rgba(94, 231, 255, .35); }
+.timer.hold .tm-clock { color: var(--accent); }
+.tm-sub { margin: 0; color: var(--soft); font-size: 14px; min-height: 22px; }
+.tm-sub b { color: var(--text); }
+.tm-err { color: #ffb3be; }
+.tm-warn { padding: 10px 12px; border-radius: 12px; background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .35); color: #ffd9a0; font-size: 13.5px; line-height: 1.55; text-align: left; }
+.tm-btns { display: grid; gap: 8px; }
+.tm-btns.two { grid-template-columns: 1fr 1fr; }
+.tm-retry { padding: 12px; border-radius: 12px; background: rgba(255, 93, 115, .1); border: 1px solid rgba(255, 93, 115, .35); text-align: left; }
+.tm-retry p { margin: 0 0 10px; color: #ffb3be; font-size: 13.5px; }
+.tm-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
+.linkbtn { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover { color: var(--soft); }
+
+/* ---------- 🛰 우리 팀 ---------- */
+.sub-team h2 { font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-team .panel-head .muted { flex: 0 0 auto; }
+.team-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.team-list li { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.team-list .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.team-list li.on .dot { background: var(--good); box-shadow: 0 0 0 0 rgba(94, 240, 160, .6); animation: pulse 1.8s infinite; }
+.team-list li.hold .dot { background: var(--accent); }
+@keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(94, 240, 160, 0); } 100% { box-shadow: 0 0 0 0 rgba(94, 240, 160, 0); } }
+.team-list li div { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.team-list li b { font-size: 15px; }
+.team-list li b small { color: var(--accent-2); font-weight: 600; }
+.team-list li span { font-size: 12.5px; color: var(--muted); }
+.team-list li.on span { color: var(--good); }
+.team-list li.hold span { color: var(--accent); }
+.team-list li em { font-style: normal; font-weight: 700; font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.team-bonus { margin: 12px 0 10px; display: flex; flex-direction: column; gap: 6px; }
+.team-bonus:empty { display: none; }
+.team-bonus p { margin: 0; font-size: 14px; color: var(--soft); }
+.team-bonus p b { color: var(--accent); }
+.team-bonus p.done { color: var(--good); }
+.team-bonus small { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .team-list li.on .dot { animation: none; } }
+
+/* 본인 확인을 마친 뒤(타이머 인증): 타이머 → 우리 팀 → 규칙 → 필기본·직접 입력 → 내 기록 순서로, 본인 확인은 한 줄로 */
+.submit-page.in #rulesBox { order: 1; }
+.submit-page.in #certForm { order: 2; }
+.submit-page.in #mineBox { order: 3; }
+.submit-page.in #whoForm { padding: 0; border: 0; background: none; }
+.submit-page.in #whoTitle { display: none; }

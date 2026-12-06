@@ -234,6 +234,13 @@ test('타이머 사진 판독: 공부 장면 · 사진 간격', () => {
   assert.strictEqual(far.status, 'flagged'); assert(far.reasons[0].includes('체크 사진 1과 다음 사진 사이가 5시간'));
   assert(C.decide(tsub('t', [D3('14:00')], { status: 'pending' }), [ok], { cfg: CFG }).reasons[0].includes('끝 사진이 없어요'));
   assert.strictEqual(C.decide(s2, [ok, ok], { cfg: CFG, dupes: ['같은 사진'] }).status, 'flagged');
+  // 사진에 들어 있는 촬영 시각이 보낸 시각과 다르면(미리 찍어 둔 사진) 확인 필요
+  const exif = tsub('t', [D3('14:00'), D3('15:30')], { status: 'pending' });
+  exif.photos[0].shotAt = '2026-12-08T14:00:10'; exif.photos[1].shotAt = '2026-12-08T15:12:00';
+  assert.strictEqual(C.decide(exif, [ok, ok], { cfg: CFG }).status, 'approved', '20분 안이면 통과');
+  exif.photos[1].shotAt = '2026-12-08T13:05:00';
+  const old = C.decide(exif, [ok, ok], { cfg: CFG });
+  assert.strictEqual(old.status, 'flagged'); assert(old.reasons[0].includes('끝 사진의 촬영 시각(13:05)이 보낸 시각(15:30)과 달라요'), old.reasons[0]);
 });
 test('타이머 사진 다시 쓰기: 본인 책상 사진은 완전히 같을 때만, 남의 사진은 비슷해도', () => {
   const ph = (...h) => h.map((x, i) => ({ fileId: 'f' + i, dhash: x, at: D3('1' + i + ':00') }));
@@ -361,6 +368,21 @@ test('인증 서버: 버전 · 타이머 시작 → 체크 → 끝', () => {
   assert(!JSON.stringify(s.rows[0]).includes('111111'));
   assert.strictEqual(T(s, 'start').ok, true, '끝낸 뒤에는 다시 시작할 수 있음');
   assert.strictEqual(s.call(Object.assign({ action: 'timer.nope', photo: shot() }, ME)).ok, false);
+  // 전송이 끊겨 같은 체크 사진을 다시 보내면 한 번만 기록
+  s.setNow('2026-12-08T17:00:00+09:00'); T(s, 'check', ME, 'bbbbbbbbbbbbbbbb');
+  s.setNow('2026-12-08T17:00:20+09:00');
+  const again = T(s, 'check', ME, 'bbbbbbbbbbbbbbbb');
+  assert.strictEqual(again.ok, true); assert.strictEqual(again.item.shots.length, 2, '같은 사진을 2분 안에 다시 보내면 추가하지 않음');
+  s.setNow('2026-12-08T17:05:00+09:00');
+  assert.strictEqual(T(s, 'check', ME, 'cccccccccccccccc').item.shots.length, 3);
+  // 촬영 시각은 운영진 확인용으로 함께 저장, 팀원 화면에는 보내지 않음
+  s.call(Object.assign({ action: 'timer.check', photo: Object.assign(shot('dddddddddddddddd'), { shotAt: '2026-12-08T17:04:59.123' }) }, ME));
+  assert.strictEqual(s.rows[1].photos[3].shotAt, '2026-12-08T17:04:59');
+});
+test('인증 서버: 모든 응답에 버전이 붙는다 (페이지가 예전 서버와 구별)', () => {
+  const s = server('2026-12-08T14:00:00+09:00'); ready(s);
+  [{ action: 'ping' }, { action: 'nope' }, { action: 'team', teamId: 't1', member: '가', pin: '000000' }, { action: 'admin.list', key: 'x' }, { action: 'live' }, Object.assign({ action: 'mine' }, ME)]
+    .forEach(q => assert.strictEqual(s.call(q).v, 2, q.action));
 });
 test('인증 서버: 타이머 — 기간 밖 · 1분 미만 · 취소 · 하루 한도', () => {
   const s = server('2026-12-06T11:50:00+09:00'); ready(s);

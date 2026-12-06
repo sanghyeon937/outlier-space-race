@@ -214,6 +214,11 @@
         if (!rr || !rr.ok) why.push(shotLabel(sub, q) + '을 읽지 못했어요.');
         else if (rr.studying === false) why.push(shotLabel(sub, q) + '이 공부 장면으로 보이지 않아요.');
       }
+      (sub.photos || []).forEach(function (p, pi) {   // 사진에 촬영 시각이 들어 있으면 보낸 시각과 맞는지 (미리 찍어 둔 사진 찾기)
+        var shot = p && p.shotAt ? Date.parse(String(p.shotAt).slice(0, 19) + '+09:00') : NaN;
+        if (!isNaN(shot) && +p.at > 0 && Math.abs(shot - p.at) > TOL_MIN * 60e3)
+          why.push(shotLabel(sub, pi) + '의 촬영 시각(' + fmtHM(kst(shot).min) + ')이 보낸 시각(' + fmtHM(kst(+p.at).min) + ')과 달라요. 미리 찍어 둔 사진인지 확인이 필요해요.');
+      });
       creditShots(cfg, shots, null).gaps.forEach(function (g, gi) {
         if (g > LONG_GAP_MIN) why.push(shotLabel(sub, gi) + '과 다음 사진 사이가 ' + fmtDur(g) + '이에요. ' + fmtDur(GAP_MIN) + '만 인정되지만 실제로 공부했는지 확인이 필요해요.');
         else if (g > GAP_MIN) notes.push('사진 간격 ' + fmtDur(g) + ' → ' + fmtDur(GAP_MIN) + '만 인정');

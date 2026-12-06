@@ -384,7 +384,7 @@
 
   function renderBoard(s) {
     var lv = s === model.snapshots[model.maxDay] ? liveView() : null;
-    $('board').innerHTML = s.rows.map(function (r) {
+    var html = s.rows.map(function (r) {
       var t = r.team, pct = Math.max(0, Math.min(100, r.ly / cfg.goal * 100));
       var on = lv && r.bh !== 'trapped' ? liveOn(r.id) : 0, ex = lv && r.bh !== 'trapped' ? liveLy(r.id) : 0;
       var rd = r.rankDelta > 0 ? '<i class="up">▲' + r.rankDelta + '</i>' : (r.rankDelta < 0 ? '<i class="down">▼' + (-r.rankDelta) + '</i>' : '');
@@ -397,6 +397,8 @@
         '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + (ex >= .05 ? '<span class="live-est">검사 전 +' + R.fmtLy(ex) + '</span>' : '') + '</span>' +
         '</button></li>';
     }).join('');
+    if (html === renderBoard.html) return;   // 그대로면 건드리지 않는다 (실시간 갱신 때 누르던 줄·초점 유지)
+    $('board').innerHTML = renderBoard.html = html;
   }
 
   var ICON = { zone: '🪐', goal: '🏁', bonus: '✨', minus: '💥', blackhole: '🕳️', note: '📡' };
@@ -422,6 +424,7 @@
     renderZones(s);
     renderStats(s);
     if (hasTeams) { renderBoard(s); renderLog(s); }
+    liveStrip();
   }
 
   function go(d) {
@@ -574,7 +577,7 @@
    *   engine   → 공부 중인 팀의 탐사선에 엔진 불꽃, 순위표에 "n명 공부 중"
    *   position → 거기에 더해 탐사선을 '검사 전 예상 위치'로 (공식 위치 + 공개 전 공부 시간). 점수는 다음 날 12:00에 확정
    * 최신 DAY를 보고 있을 때만 적용한다 (지난 날짜를 넘겨 볼 때는 그날 기록 그대로). 공개 범위는 운영 도구 [자동 인증] 탭에서 바꾼다. */
-  var live = null, liveTimer = 0, CERTV_KEY = 'hakjeom:cert-v', certV2 = false;
+  var live = null, liveTimer = 0, liveShown = false, CERTV_KEY = 'hakjeom:cert-v', certV2 = false;
   try { certV2 = !!CERT && localStorage.getItem(CERTV_KEY) === '2'; } catch (_) {}
   function liveView() {
     return live && live.mode !== 'off' && hasTeams && day === model.maxDay && Date.now() - live.got < 4 * 60e3 ? live : null;   // 4분 넘게 못 받으면 끈다
@@ -590,15 +593,24 @@
     pts += (+t.on || 0) * Math.min(180e3, Date.now() - live.got + live.age) / 3600e3 * T.study_solo.per;
     return pts / cfg.pointsPerLy;
   }
+  // 지도 위 한 줄: "지금 n명 공부 중". 지도·순위표를 그린 뒤에 부른다 (liveShown = 지금 화면에 실시간 표시가 그려져 있는지)
+  function liveStrip() {
+    var lv = liveView(), strip = $('liveStrip'), n = 0, tn = 0, html = '';
+    liveShown = !!lv;
+    if (lv) {
+      model.teams.forEach(function (t) { var on = liveOn(t.id); n += on; if (on) tn++; });
+      html = (n ? '<span><i class="live-dot"></i>지금 <b>' + n + '명</b> 공부 중 <small>· ' + tn + '팀 엔진 가동</small></span>' : '<span><i class="live-dot off"></i>지금은 모든 탐사선이 쉬는 중</span>') +
+        (lv.mode === 'position' ? '<small class="live-note">탐사선 위치는 <b>검사 전 예상</b>이에요 · 다음 날 12:00에 확정</small>' : '');
+    }
+    if (strip.hidden !== !lv) strip.hidden = !lv;
+    if (lv && html !== liveStrip.html) strip.innerHTML = liveStrip.html = html;
+  }
   function applyLive(mapOnly) {
-    var lv = liveView(), strip = $('liveStrip'), n = 0, tn = 0;
+    if (!liveView() && !liveShown) return;   // 보여 줄 것도, 지울 것도 없으면 화면을 건드리지 않는다 (끄기일 때는 평소 화면 그대로)
     if (M) updateMap(model.snapshots[introPending ? 0 : day], true);
     if (mapOnly) return;
     if (hasTeams) renderBoard(model.snapshots[day]);
-    if (lv) model.teams.forEach(function (t) { var on = liveOn(t.id); n += on; if (on) tn++; });
-    strip.hidden = !lv;
-    if (lv) strip.innerHTML = (n ? '<span><i class="live-dot"></i>지금 <b>' + n + '명</b> 공부 중 <small>· ' + tn + '팀 엔진 가동</small></span>' : '<span><i class="live-dot off"></i>지금은 모든 탐사선이 쉬는 중</span>') +
-      (lv.mode === 'position' ? '<small class="live-note">탐사선 위치는 <b>검사 전 예상</b>이에요 · 다음 날 12:00에 확정</small>' : '');
+    liveStrip();
   }
   function certMode(v2) {
     if (certV2 === v2) return;
@@ -622,7 +634,7 @@
         }
         applyLive();
       })
-      .catch(function () { next = 2 * 60e3; })
+      .catch(function () { next = 2 * 60e3; try { applyLive(); } catch (_) {} })   // 못 받는 동안: 마지막 요약이 4분 넘게 오래되면 표시를 지운다
       .then(function () { liveTimer = setTimeout(livePoll, next); });
   }
   function liveStart() {

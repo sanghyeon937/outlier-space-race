@@ -366,19 +366,28 @@
 
   /* ---------------- 사진 ---------------- */
   var SLOT = { study: C.PHOTO_LABEL.map(function (l) { return l + ' 사진'; }), note: ['필기 1', '필기 2 (선택)', '필기 3 (선택)', '필기 4 (선택)'] };
-  function renderSlots(k) {
-    $(k === 'study' ? 'studyPhotos' : 'notePhotos').innerHTML = SLOT[k].map(function (lbl, i) {
-      var p = photos[k][i];
-      return '<label class="slot' + (p ? ' has' : '') + '">' + (p ? '<img src="' + p.url + '" alt="">' : '<i>＋</i>') +
-        '<span>' + esc(lbl) + (p && p.shotAt ? '<small>' + esc(p.shotAt.slice(11, 16)) + ' 촬영</small>' : '') + '</span>' +
+  function slotBox(k) { return $(k === 'study' ? 'studyPhotos' : 'notePhotos'); }
+  function slotHtml(k, i) {
+    var p = photos[k][i];
+    return (p ? '<img src="' + p.url + '" alt="">' : '<i>＋</i>') + '<span>' + esc(SLOT[k][i]) + (p && p.shotAt ? '<small>' + esc(p.shotAt.slice(11, 16)) + ' 촬영</small>' : '') + '</span>';
+  }
+  function renderSlots(k) {   // 처음, 그리고 보낸 뒤 비울 때
+    slotBox(k).innerHTML = SLOT[k].map(function (lbl, i) {
+      return '<label class="slot' + (photos[k][i] ? ' has' : '') + '"><div class="slot-in">' + slotHtml(k, i) + '</div>' +
         '<input type="file" accept="image/*" data-k="' + k + '" data-i="' + i + '" hidden></label>';
     }).join('');
+  }
+  // 사진 한 칸만 고쳐 그린다 — 칸 전체를 다시 만들면, 그 사이 다른 칸에서 열어 둔 사진 고르기 창의 선택이 사라진다
+  function paintSlot(k, i) {
+    var lab = slotBox(k).children[i]; if (!lab) return;
+    lab.className = 'slot' + (photos[k][i] ? ' has' : '');
+    lab.firstChild.innerHTML = slotHtml(k, i);
   }
   renderSlots('study'); renderSlots('note');
   document.addEventListener('change', function (e) {
     var inp = e.target; if (!inp.dataset || !inp.dataset.k || !inp.files || !inp.files[0]) return;
     var k = inp.dataset.k, i = +inp.dataset.i, file = inp.files[0];
-    prepPhoto(file).then(function (p) { photos[k][i] = p; renderSlots(k); $('certErr').hidden = true; })
+    prepPhoto(file).then(function (p) { photos[k][i] = p; paintSlot(k, i); $('certErr').hidden = true; })
       .catch(function (err) { toast('⚠ 사진을 열지 못했어요: ' + err.message); });
   });
 

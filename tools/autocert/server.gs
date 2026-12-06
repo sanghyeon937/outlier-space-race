@@ -400,7 +400,12 @@ function gasEnv_() {
       var key = 'DAY ' + (day < 10 ? '0' : '') + day;
       if (!dayFolders[key]) {
         var root = folder_(), it = root.getFoldersByName(key);
-        dayFolders[key] = it.hasNext() ? it.next() : root.createFolder(key);
+        if (it.hasNext()) dayFolders[key] = it.next();
+        else {   // 그날 첫 사진: 같은 순간에 온 두 요청이 폴더를 두 개 만들지 않게 잠그고 다시 확인
+          var lk = LockService.getScriptLock(), got = lk.tryLock(20000);
+          try { it = root.getFoldersByName(key); dayFolders[key] = it.hasNext() ? it.next() : root.createFolder(key); }
+          finally { if (got) lk.releaseLock(); }
+        }
       }
       return dayFolders[key].createFile(Utilities.newBlob(Utilities.base64Decode(b64), /^image\/(jpeg|png|webp)$/.test(mime) ? mime : 'image/jpeg', name)).getId();
     },

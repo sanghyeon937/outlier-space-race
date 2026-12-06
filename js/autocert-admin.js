@@ -40,6 +40,7 @@
       if (key) ($('acRemember').checked ? localStorage : sessionStorage).setItem(KEY_STORE, key);
     } catch (_) {}
     ping();
+    if (apiUrl() && adminKey()) load();   // 키를 넣으면 검토 목록도 바로
   });
   function ping() {
     if (!apiUrl() || !adminKey()) { $('acStatus').textContent = !apiUrl() ? '인증 서버 주소가 없어요.' : '관리자 키가 없어요.'; return; }

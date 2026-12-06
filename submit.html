@@ -75,8 +75,9 @@
       <button class="linkbtn" type="button" id="tmPick">카메라가 안 열리면 누르세요</button>
       <button class="linkbtn" type="button" id="tmCancel" hidden>잘못 눌렀어요 (이 기록 취소)</button>
     </p>
-    <input type="file" accept="image/*" capture="environment" id="camShot" hidden>
-    <input type="file" accept="image/*" id="camPick" hidden>
+    <!-- 버튼이 대신 눌러 주는 사진 입력. 일부 휴대폰·인앱 브라우저는 display:none 인 입력을 열지 못해서 보이지 않게만 둔다 -->
+    <input class="vh" type="file" accept="image/*" capture="environment" id="camShot" tabindex="-1" aria-hidden="true">
+    <input class="vh" type="file" accept="image/*" id="camPick" tabindex="-1" aria-hidden="true">
   </section>
 
   <!-- 🛰 우리 팀 -->

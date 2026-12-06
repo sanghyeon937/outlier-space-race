@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-06T16:11:49.249Z",
+  "updatedAt": "2026-12-06T16:16:27.888Z",
   "publishedThrough": 1,
   "config": {
     "startDate": "2026-12-06",
@@ -341,28 +341,8 @@ window.RACE_DATA = {
       "pts": 50
     },
     {
-      "id": "emxbxcqmn4lxv",
-      "day": 2,
-      "team": "tmxa93dspfxye",
-      "type": "study_solo",
-      "qty": 3,
-      "member": "수빈",
-      "pts": 30,
-      "at": "2026-12-06T14:16:16.847Z"
-    },
-    {
-      "id": "emxbxd8etxw66",
-      "day": 2,
-      "team": "tmxa93dspfxye",
-      "type": "study_solo",
-      "qty": 3,
-      "member": "서환",
-      "pts": 30,
-      "at": "2026-12-06T14:16:39.893Z"
-    },
-    {
       "id": "emxbxe01w9gi8",
-      "day": 2,
+      "day": 1,
       "team": "tmxa93dsppnpk",
       "type": "study_solo",
       "qty": 2,

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* 학점스텔라 자동 검사 (이 Mac에서 실행)
  *  1) check   : 인증 서버의 '검사 대기' 제출을 가져와 사진을 로컬 AI(Ollama)로 판독 → 승인 / 확인 필요
+ *               타이머 인증은 시각을 서버가 기록했으므로 사진이 공부 장면인지만 본다 (진행 중인 타이머는 끝난 뒤에)
  *  2) publish : 승인된 인증을 race.js 기록에 반영하고(불인정으로 바뀐 것은 빼고) 팀 보너스를 붙여 사이트에 게시
  *               DAY n 기록은 다음 날 12:00부터 공개 (그 전에는 게시하지 않음)
  *  3) run     : check → publish (자동 실행용. launchd가 20분마다 부름)
@@ -237,7 +238,7 @@ async function main(argv) {
     return publish(conf, lib, opts);
   }
   if (cmd === 'status') return status(conf, lib);
-  if (cmd === 'photo') { if (!argv[1]) throw new Error('사용: photo <사진 파일> [--note] [--model 이름]'); return photoTest(conf, argv[1], argv.includes('--note') ? 'note' : 'study'); }
+  if (cmd === 'photo') { if (!argv[1]) throw new Error('사용: photo <사진 파일> [--timer | --note] [--model 이름]'); return photoTest(conf, argv[1], argv.includes('--note') ? 'note' : argv.includes('--timer') ? 'timer' : 'study'); }
   if (cmd === 'install') return install();
   if (cmd === 'uninstall') return uninstall();
   log('사용: node tools/autocert/autocert.js <check|publish|run|status|photo 파일|install|uninstall> [--dry] [--model 이름]');

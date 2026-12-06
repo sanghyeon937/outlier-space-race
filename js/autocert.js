@@ -321,7 +321,8 @@
         if (String(s.receivedAt) > w.at) w.at = String(s.receivedAt);
       });
     });
-    ledger.filter(function (e) { return e.auto === 'timer' && !want[String(e.id).slice(2)]; }).forEach(function (e) {   // 승인이 취소된 것
+    // 승인이 취소된 것 (이번에 다시 계산한 범위 — 시작 DAY ~ 공개 가능 DAY — 안에서만 뺀다)
+    ledger.filter(function (e) { return e.auto === 'timer' && +e.day >= from && +e.day <= upto && !want[String(e.id).slice(2)]; }).forEach(function (e) {
       ledger = ledger.filter(function (x) { return x.id !== e.id; });
       rep.removed.push({ sub: { day: e.day, teamNo: (teamOf[e.team] || {}).no, member: e.member, kind: 'timer', status: '승인 취소' }, id: e.id });
     });

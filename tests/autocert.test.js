@@ -221,6 +221,13 @@ test('타이머 → 기록: 다른 공부 기록과 합쳐 하루 8시간 · 시
   assert.strictEqual(e.qty, 1); assert(e.memo.includes('한도'));
   const d2 = raceData(); d2.config.certFrom = 4;
   assert.strictEqual(C.syncLedger(d2, [tsub('k', [D3('18:00'), D3('20:00')])], 4).report.added.length, 0);
+  // 이미 들어간 기록은, 다시 계산하는 범위(시작 DAY ~ 공개 가능 DAY) 밖이면 건드리지 않는다
+  const d3 = raceData(), subs = [tsub('k', [D3('18:00'), D3('19:00')])];
+  d3.ledger = C.syncLedger(d3, subs, 3).ledger;
+  assert(d3.ledger.some(x => x.id === 'ct3-t1-나'));
+  assert.strictEqual(C.syncLedger(d3, subs, 2).report.removed.length, 0, '공개 가능 DAY를 앞당겨 돌려도 빠지지 않음');
+  d3.config.certFrom = 4;
+  assert.strictEqual(C.syncLedger(d3, subs, 3).report.removed.length, 0, '시작 DAY를 나중으로 바꿔도 빠지지 않음');
 });
 test('타이머 사진 판독: 공부 장면 · 사진 간격', () => {
   const ok = { ok: true, studying: true }, s2 = tsub('t', [D3('14:00'), D3('15:30')], { status: 'pending' });

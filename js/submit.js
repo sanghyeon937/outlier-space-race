@@ -226,6 +226,7 @@
     bCheck.textContent = busyOp === 'check' ? '보내는 중…' : '📷 중간 체크';
     bStop.textContent = busyOp === 'stop' ? '보내는 중…' : '■ 공부 끝';
     $('tmRetry').hidden = !held || busy;
+    $('tmTip').hidden = full || t > win.end;   // 쉬는 시간 안내: 오늘 한도를 채웠거나 레이스가 끝나면 필요 없다
     $('tmCancel').hidden = !s || busy;
     $('tmCancel').textContent = cancelArm && Date.now() < cancelArm ? '정말 취소할까요? 한 번 더 누르면 이 기록이 지워져요' : '잘못 눌렀어요 (이 기록 취소)';
     $('tmPick').textContent = noCam ? '📁 사진 고르기 창으로 여는 중 (카메라로 되돌리기)' : '카메라가 안 열리면 누르세요';

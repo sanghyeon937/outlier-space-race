@@ -96,6 +96,9 @@
 .tm-warn { padding: 10px 12px; border-radius: 12px; background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .35); color: #ffd9a0; font-size: 13.5px; line-height: 1.55; text-align: left; }
 .tm-btns { display: grid; gap: 8px; }
 .tm-btns.two { grid-template-columns: 1fr 1fr; }
+.tm-tip { margin: 0; font-size: 13px; color: var(--muted); }   /* 쉬는 시간 안내 한 줄 — 좁은 화면에서는 화살표 앞에서만 줄이 바뀐다 */
+.tm-tip span { white-space: nowrap; }
+.tm-tip b { color: var(--soft); }
 .tm-retry { padding: 12px; border-radius: 12px; background: rgba(255, 93, 115, .1); border: 1px solid rgba(255, 93, 115, .35); text-align: left; }
 .tm-retry p { margin: 0 0 10px; color: #ffb3be; font-size: 13.5px; }
 .tm-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; margin: -6px 0 -8px; }

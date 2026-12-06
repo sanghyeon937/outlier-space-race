@@ -49,12 +49,19 @@ const PROMPT = {
     '- time: printed time as 24-hour "HH:MM", or null\n' +
     '- studying: true if the photo shows studying (books, notes, worksheets, laptop/tablet with study material, desk), false if clearly unrelated\n' +
     '- note: very short reason in Korean',
+  // 타이머 인증: 시각은 서버가 기록했으므로 사진이 공부 장면인지만 본다
+  timer: 'This photo was taken by a student as proof that they are studying right now (at the start, middle or end of a study session). ' +
+    'Reply with JSON only:\n' +
+    '- studying: true if the photo plausibly shows a study scene (books, notes, worksheets, a laptop/tablet/monitor with study material, a desk, a library or study room); ' +
+    'false only if it is clearly unrelated (for example a game, a video, a selfie with nothing to study, food, a street, or a black/blank image)\n' +
+    '- note: very short reason in Korean',
   note: 'Is this a photo of study notes written by a student (handwriting on paper/notebook, or handwriting on a tablet)? ' +
     'Printed textbooks, slides or typed documents alone do not count. Reply with JSON only:\n' +
     '- notes: true if it shows handwritten study notes\n- note: very short reason in Korean'
 };
 const SCHEMA = {
   study: { type: 'object', properties: { timestamp_visible: { type: 'boolean' }, date: { type: ['string', 'null'] }, time: { type: ['string', 'null'] }, studying: { type: 'boolean' }, note: { type: 'string' } }, required: ['timestamp_visible', 'date', 'time', 'studying', 'note'] },
+  timer: { type: 'object', properties: { studying: { type: 'boolean' }, note: { type: 'string' } }, required: ['studying', 'note'] },
   note: { type: 'object', properties: { notes: { type: 'boolean' }, note: { type: 'string' } }, required: ['notes', 'note'] }
 };
 async function readPhoto(conf, b64, kind) {
@@ -71,6 +78,7 @@ async function readPhoto(conf, b64, kind) {
   const j = await r.json();
   let o; try { o = JSON.parse(String(j.message && j.message.content || '').replace(/^```(json)?|```$/g, '').trim()); } catch (_) { return { ok: false }; }
   if (kind === 'note') return { ok: true, notes: !!o.notes, note: o.note || '' };
+  if (kind === 'timer') return { ok: true, studying: o.studying !== false, note: o.note || '' };
   const date = /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : null;
   const tm = /^(\d{1,2}):(\d{2})/.exec(o.time || '');
   return { ok: true, timestamp: !!o.timestamp_visible, date, time: tm ? tm[1].padStart(2, '0') + ':' + tm[2] : null, studying: o.studying !== false, note: o.note || '' };
@@ -100,15 +108,18 @@ async function check(conf, lib, opts) {
     for (const p of s.photos || []) {
       try {
         const ph = await server(conf, { action: 'admin.photo', fileId: p.fileId });
-        readings.push(await readPhoto(conf, ph.data, s.kind === 'note' ? 'note' : 'study'));
+        readings.push(await readPhoto(conf, ph.data, s.kind === 'note' ? 'note' : C.isTimer(s) ? 'timer' : 'study'));
       } catch (e) { log('  사진 판독 실패: ' + e.message); readings.push({ ok: false }); }
     }
     const d = C.decide(s, readings, { cfg, dupes: C.findDupes(s, all) });
     const reasons = plain(d.reasons);
-    if (s.kind !== 'note') reasons.push('AI 판독: ' + readings.map((r, i) => C.PHOTO_LABEL[i] + ' ' + (r.ok ? (r.time || '시각 없음') + (r.date && r.date !== C.dayISO(cfg, s.day) ? '(' + r.date + ')' : '') : '실패')).join(' · '));
-    log((d.status === 'approved' ? '✓ 승인' : '⚠ 확인 필요') + '  DAY ' + s.day + ' ' + s.teamNo + '팀 ' + s.member + ' ' + (s.kind === 'note' ? '필기본 ' + s.subject : s.start + '~' + s.end + ' (' + C.fmtDur(s.minutes) + ')') +
+    const extra = [];   // 운영진 참고용 (승인되어도 남긴다)
+    if (C.isTimer(s)) extra.push('AI 판독: ' + readings.map((r, i) => C.shotLabel(s, i) + ' ' + (r.ok ? (r.studying ? '공부 장면' : '공부 장면 아님') : '실패')).join(' · '), ...plain(d.notes || []));
+    else if (s.kind !== 'note') extra.push('AI 판독: ' + readings.map((r, i) => C.PHOTO_LABEL[i] + ' ' + (r.ok ? (r.time || '시각 없음') + (r.date && r.date !== C.dayISO(cfg, s.day) ? '(' + r.date + ')' : '') : '실패')).join(' · '));
+    reasons.push(...extra);
+    log((d.status === 'approved' ? '✓ 승인' : '⚠ 확인 필요') + '  DAY ' + s.day + ' ' + s.teamNo + '팀 ' + s.member + ' ' + (s.kind === 'note' ? '필기본 ' + s.subject : (C.isTimer(s) ? '타이머 ' : '') + s.start + '~' + s.end + ' (' + C.fmtDur(s.minutes) + ')') +
       '  [' + ((Date.now() - t0) / 1000).toFixed(1) + '초]' + (d.status === 'approved' ? '' : '\n      ' + reasons.join('\n      ')));
-    if (!opts.dry) await server(conf, { action: 'admin.update', id: s.id, status: d.status, reasons: d.status === 'approved' ? [reasons[reasons.length - 1]].filter(x => /^AI/.test(x)) : reasons, reviewer: 'auto:' + conf.model });
+    if (!opts.dry) await server(conf, { action: 'admin.update', id: s.id, status: d.status, reasons: d.status === 'approved' ? extra : reasons, reviewer: 'auto:' + conf.model });
     s.status = d.status; n++;
   }
   return { checked: n };
@@ -144,13 +155,15 @@ async function publish(conf, lib, opts) {
     if (reveal) next.publishedThrough = upto;
     const rep = synced.report;
     rep.skipped.forEach(x => log('  ⚠ 반영 못 함: DAY ' + x.sub.day + ' ' + x.sub.teamNo + '팀 ' + x.sub.member + ' — ' + x.why));
-    if (!rep.added.length && !rep.removed.length && !bon.added.length && !reveal) { log('게시할 변경 없음 (공개 DAY ' + R.pad2(data.publishedThrough || 0) + ')'); return { changed: false }; }
+    const updated = rep.updated || [];   // 타이머 인증: 같은 날 승인이 늘거나 줄어 시간이 바뀐 줄
+    if (!rep.added.length && !rep.removed.length && !updated.length && !bon.added.length && !reveal) { log('게시할 변경 없음 (공개 DAY ' + R.pad2(data.publishedThrough || 0) + ')'); return { changed: false }; }
     const chk = R.checkData(next);
     if (chk.errors.length) { log('❌ 데이터 오류로 게시하지 않음:\n  ' + chk.errors.join('\n  ')); return { changed: false, error: true }; }
     next.updatedAt = new Date().toISOString();
-    const msg = '자동 인증 반영: 공개 DAY ' + R.pad2(next.publishedThrough || 0) + ' · 인증 +' + rep.added.length + (rep.removed.length ? ' −' + rep.removed.length : '') + (bon.added.length ? ' · 팀 보너스 +' + bon.added.length : '');
+    const msg = '자동 인증 반영: 공개 DAY ' + R.pad2(next.publishedThrough || 0) + ' · 인증 +' + rep.added.length + (updated.length ? ' ~' + updated.length : '') + (rep.removed.length ? ' −' + rep.removed.length : '') + (bon.added.length ? ' · 팀 보너스 +' + bon.added.length : '');
     log(msg);
     rep.added.forEach(x => log('  + DAY ' + x.entry.day + ' ' + x.sub.teamNo + '팀 ' + x.sub.member + ' ' + R.TYPES[x.entry.type].label + ' ' + R.fmtPts(x.entry.pts) + '점'));
+    updated.forEach(x => log('  ~ DAY ' + x.entry.day + ' ' + x.sub.teamNo + '팀 ' + x.sub.member + ' ' + R.TYPES[x.entry.type].label + ' → ' + R.fmtPts(x.entry.pts) + '점'));
     rep.removed.forEach(x => log('  − DAY ' + x.sub.day + ' ' + x.sub.teamNo + '팀 ' + x.sub.member + ' (상태: ' + x.sub.status + ')'));
     bon.added.forEach(e => log('  + DAY ' + e.day + ' ' + R.teamLabel(data.teams.find(t => t.id === e.team)) + ' ' + R.TYPES[e.type].label + ' ' + R.fmtPts(e.pts) + '점'));
     if (opts.dry) { log('(시험 실행 — 게시하지 않음)'); return { changed: true, dry: true }; }
@@ -174,8 +187,8 @@ async function status(conf, lib) {
   const m = await server(conf, { action: 'admin.getMembers' });
   log('팀원 PIN : ' + m.members.length + '명 등록' + (m.race ? ' · 일정 ' + m.race.startDate + ' ' + m.race.startTime + ' · ' + m.race.days + '일' : ' · 일정 없음'));
   const items = (await server(conf, { action: 'admin.list' })).items, by = {};
-  items.forEach(s => { const k = 'DAY ' + C.pad2(s.day); by[k] = by[k] || { pending: 0, approved: 0, flagged: 0, rejected: 0 }; by[k][s.status]++; });
-  Object.keys(by).sort().forEach(k => log('  ' + k + '  검사 대기 ' + by[k].pending + ' · 승인 ' + by[k].approved + ' · 확인 필요 ' + by[k].flagged + ' · 불인정 ' + by[k].rejected));
+  items.forEach(s => { const k = 'DAY ' + C.pad2(s.day); by[k] = by[k] || { open: 0, pending: 0, approved: 0, flagged: 0, rejected: 0 }; by[k][s.status] = (by[k][s.status] || 0) + 1; });
+  Object.keys(by).sort().forEach(k => log('  ' + k + '  ' + (by[k].open ? '타이머 진행 중 ' + by[k].open + ' · ' : '') + '검사 대기 ' + by[k].pending + ' · 승인 ' + by[k].approved + ' · 확인 필요 ' + by[k].flagged + ' · 불인정 ' + by[k].rejected));
   if (m.race) log('지금 공개 가능한 DAY: ' + C.revealDay(m.race, Date.now()));
 }
 async function photoTest(conf, file, kind) {

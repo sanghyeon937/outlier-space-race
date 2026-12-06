@@ -3,8 +3,8 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-06T15:59:21.966Z",
-  "publishedThrough": 2,
+  "updatedAt": "2026-12-06T16:11:49.249Z",
+  "publishedThrough": 1,
   "config": {
     "startDate": "2026-12-06",
     "startTime": "12:00",

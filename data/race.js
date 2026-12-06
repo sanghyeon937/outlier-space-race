@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-06T14:05:45.149Z",
+  "updatedAt": "2026-12-06T14:17:26.194Z",
   "publishedThrough": 1,
   "config": {
     "startDate": "2026-12-06",
@@ -339,6 +339,36 @@ window.RACE_DATA = {
       "at": "2026-12-06T10:59:56.388Z",
       "memo": "자동 제안",
       "pts": 50
+    },
+    {
+      "id": "emxbxcqmn4lxv",
+      "day": 2,
+      "team": "tmxa93dspfxye",
+      "type": "study_solo",
+      "qty": 3,
+      "member": "수빈",
+      "pts": 30,
+      "at": "2026-12-06T14:16:16.847Z"
+    },
+    {
+      "id": "emxbxd8etxw66",
+      "day": 2,
+      "team": "tmxa93dspfxye",
+      "type": "study_solo",
+      "qty": 3,
+      "member": "서환",
+      "pts": 30,
+      "at": "2026-12-06T14:16:39.893Z"
+    },
+    {
+      "id": "emxbxe01w9gi8",
+      "day": 2,
+      "team": "tmxa93dsppnpk",
+      "type": "study_solo",
+      "qty": 2,
+      "member": "태형",
+      "pts": 20,
+      "at": "2026-12-06T14:17:15.716Z"
     }
   ],
   "notes": {}

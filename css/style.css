@@ -278,6 +278,12 @@ h3 { font-size: 17px; font-weight: 700; }
 .map .team-ly { font-size: 12px; font-weight: 700; fill: #fff; font-variant-numeric: tabular-nums; }
 .map .map-msg { font-size: 13.5px; font-weight: 600; fill: var(--muted); }
 @keyframes flame { from { transform: scaleX(.75); opacity: .75; } to { transform: scaleX(1.15); opacity: 1; } }
+/* 실시간: 팀원이 지금 공부 중인 팀의 탐사선에 엔진 불꽃 (js/app.js — 실시간) */
+.map .ship .flame { opacity: 0; transition: opacity .6s; transform-box: fill-box; transform-origin: 100% 50%; pointer-events: none; filter: drop-shadow(0 0 5px rgba(255, 150, 60, .85)); }
+.map .ship.thrust .flame { opacity: 1; animation: thrust .24s ease-in-out infinite alternate; }
+.map .ship.thrust .body { animation-duration: 1.7s; }
+@keyframes thrust { from { transform: scale(.72, .88); } to { transform: scale(1.12, 1.06); } }
+@media (prefers-reduced-motion: reduce) { .map .ship.thrust .flame { animation: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
 
@@ -342,6 +348,17 @@ h3 { font-size: 17px; font-weight: 700; }
 .badge.good { background: rgba(94, 240, 160, .14); color: var(--good); }
 .badge.bad { background: rgba(255, 107, 127, .16); color: #ffa3b0; }
 .badge.goal { background: rgba(255, 181, 71, .18); color: var(--accent); }
+.badge.live { background: rgba(255, 140, 60, .2); color: #ffc890; }
+.row-num .live-est { color: var(--accent-2); }
+.live-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; margin: 0 0 10px; padding: 9px 14px; border-radius: 14px; background: rgba(255, 140, 60, .08); border: 1px solid rgba(255, 160, 80, .3); font-size: 14.5px; color: var(--soft); }
+.live-strip[hidden] { display: none; }
+.live-strip b { color: var(--text); }
+.live-strip small { color: var(--muted); font-size: 12.5px; }
+.live-strip .live-note b { color: var(--accent-2); }
+.live-dot { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #ff9a3d; animation: live-pulse 1.8s infinite; }
+.live-dot.off { background: rgba(255, 255, 255, .25); animation: none; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 154, 61, .65); } 70% { box-shadow: 0 0 0 9px rgba(255, 154, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 154, 61, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
 /* ---------- log ---------- */
 .log { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; }

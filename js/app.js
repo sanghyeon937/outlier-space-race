@@ -117,6 +117,7 @@
     var defs = el('defs', {}, mapEl);
     defs.innerHTML =
       '<radialGradient id="g-goal"><stop offset="0" stop-color="#ffcc66" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="g-flame" x1="1" x2="0"><stop offset="0" stop-color="#fffbe6"/><stop offset=".4" stop-color="#ffd166"/><stop offset=".72" stop-color="#ff8a3d" stop-opacity=".85"/><stop offset="1" stop-color="#ff4d2a" stop-opacity="0"/></linearGradient>' +
       teams.map(function (t) {
         var dir = V ? 'x1="0" y1="1" x2="0" y2="0"' : 'x1="0" x2="1"';
         return '<linearGradient id="g-trail-' + esc(t.id) + '" ' + dir + '><stop offset="0" stop-color="' + color(t) + '" stop-opacity="0"/><stop offset="1" stop-color="' + color(t) + '" stop-opacity=".6"/></linearGradient>';
@@ -166,6 +167,12 @@
       ring.setAttribute('stroke-dasharray', '3 4'); ring.setAttribute('opacity', 0);
       var body = el('g', { class: 'body' }, g);
       body.style.animationDelay = (-i * .7) + 's';
+      if (!V) {   // 엔진 불꽃: 탐사선 뒤(왼쪽)로 뻗는 물방울 모양. 팀원이 지금 공부 중일 때만 보인다 (.ship.thrust)
+        // 뿌리는 탐사선 그림 아래에 숨기고(그림마다 꽁무니 모양이 달라서), 밝은 부분이 꽁무니 밖으로 나오게 길게 그린다
+        var fx = -M.sw * .3, fl = M.sw * .8, fh = M.sh * .3;   // 머리는 둥글게(그림 틈으로 잘린 면이 보이지 않게), 꼬리는 뾰족하게
+        el('path', { class: 'flame', fill: 'url(#g-flame)',
+          d: 'M' + fx + ',0 C' + fx + ',' + (-fh * 1.25) + ' ' + (fx - fl * .5) + ',' + (-fh * .8) + ' ' + (fx - fl) + ',0 C' + (fx - fl * .5) + ',' + (fh * .8) + ' ' + fx + ',' + (fh * 1.25) + ' ' + fx + ',0 Z' }, body);
+      }
       el('image', { href: 'assets/ships/' + sh.id + '.webp', x: -M.sw / 2, y: -M.sh / 2, width: M.sw, height: M.sh, preserveAspectRatio: 'xMidYMid meet' }, body);
       var bg = el('rect', { x: 0, y: -11, width: 70, height: 22, rx: 11, fill: 'rgba(5,6,15,.86)', stroke: c, 'stroke-opacity': .8, class: 'tag-bg' }, g);
       var tx = el('text', { x: 0, y: 4.3, class: 'team-ly', 'text-anchor': V ? 'middle' : 'start' }, g);
@@ -250,22 +257,26 @@
   });
   pager.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b) panTo(+b.dataset.pg, true); });
 
-  function updateMap(snap) {
-    if (M.pan) panToLy(snap.rows.reduce(function (m, r) { return Math.max(m, r.ly); }, 0), snap !== model.snapshots[0] && builtOnce);
+  function updateMap(snap, keepPan) {   // keepPan: 실시간 갱신 — 보고 있는 지도 위치를 옮기지 않는다
+    if (M.pan && !keepPan) panToLy(snap.rows.reduce(function (m, r) { return Math.max(m, r.ly); }, 0), snap !== model.snapshots[0] && builtOnce);
     builtOnce = true;
+    var lv = snap === model.snapshots[model.maxDay] ? liveView() : null;
     if (secretState !== snap.revealed) { drawSecrets(snap.revealed); secretState = snap.revealed; }
     var list = [], V = M.vertical;
     // 1) 위치·텍스트를 먼저 모두 적용하고 2) 그다음에 글자 폭을 잰다 (중간에 레이아웃이 계산되면 애니메이션이 튄다)
     snap.rows.forEach(function (r) {
       var s = ships[r.id]; if (!s) return;
-      var x = V ? s.lane : X(r.ly), y = V ? Y(r.ly) : s.lane;
+      var trapped = r.bh === 'trapped', on = lv && !trapped ? liveOn(r.id) : 0, ex = lv && !trapped ? liveLy(r.id) : 0;   // 블랙홀에 갇힌 팀은 그 자리
+      var x = V ? s.lane : X(r.ly + ex), y = V ? Y(r.ly) : s.lane;
       s.g.style.transform = 'translate(' + x + 'px,' + y + 'px)';
       s.trail.style.transform = V ? 'translate(' + x + 'px,' + Y(0) + 'px) scaleY(' + Math.max(0, Y(0) - y) + ')'
                                   : 'translate(' + M.L + 'px,' + y + 'px) scaleX(' + Math.max(0, x - M.L) + ')';
-      s.g.classList.toggle('trapped', r.bh === 'trapped');
-      s.ring.setAttribute('opacity', r.bh === 'trapped' ? 1 : 0);
-      s.tx.textContent = V ? Math.round(r.ly) : s.team.no + '팀 · ' + R.fmtLy(r.ly) + '광년';
-      s.g.setAttribute('aria-label', R.teamFull(s.team) + ' (' + R.shipOf(s.team).name + '), ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위. 눌러서 상세 보기');
+      s.g.classList.toggle('trapped', trapped);
+      s.g.classList.toggle('thrust', on > 0);
+      s.ring.setAttribute('opacity', trapped ? 1 : 0);
+      s.tx.textContent = V ? Math.round(r.ly) : s.team.no + '팀 · ' + R.fmtLy(r.ly) + (ex >= .05 ? ' +' + R.fmtLy(ex) : '') + '광년';
+      s.g.setAttribute('aria-label', R.teamFull(s.team) + ' (' + R.shipOf(s.team).name + '), ' + R.fmtLy(r.ly) + '광년, ' + r.rank + '위' +
+        (ex >= .05 ? ', 검사 전 예상 +' + R.fmtLy(ex) + '광년' : '') + (on ? ', 지금 ' + on + '명 공부 중' : '') + '. 눌러서 상세 보기');
       list.push({ s: s, x: x, y: y });
     });
     // 글자 폭 측정
@@ -372,16 +383,18 @@
   }
 
   function renderBoard(s) {
+    var lv = s === model.snapshots[model.maxDay] ? liveView() : null;
     $('board').innerHTML = s.rows.map(function (r) {
       var t = r.team, pct = Math.max(0, Math.min(100, r.ly / cfg.goal * 100));
+      var on = lv && r.bh !== 'trapped' ? liveOn(r.id) : 0, ex = lv && r.bh !== 'trapped' ? liveLy(r.id) : 0;
       var rd = r.rankDelta > 0 ? '<i class="up">▲' + r.rankDelta + '</i>' : (r.rankDelta < 0 ? '<i class="down">▼' + (-r.rankDelta) + '</i>' : '');
       var delta = !day ? '' : (r.deltaLy >= 0 ? '<span class="up">당일 +' + R.fmtLy(r.deltaLy) + '</span>' : '<span class="down">당일 ' + R.fmtLy(r.deltaLy) + '</span>');
       return '<li><button class="row" data-id="' + esc(t.id) + '" style="--c:' + color(t) + '">' +
         '<span class="rank r' + r.rank + '"><b>' + r.rank + '</b>' + rd + '</span>' +
         '<span class="row-main"><span class="row-name">' + shipImg(t) + '<strong>' + esc(R.teamFull(t)) + '</strong></span>' +
-        '<span class="row-where">' + badges(r) + esc(whereText(r, s)) + '</span>' +
+        '<span class="row-where">' + (on ? '<span class="badge live">🔥 ' + on + '명 공부 중</span>' : '') + badges(r) + esc(whereText(r, s)) + '</span>' +
         '<span class="bar"><i style="--w:' + pct + '%"></i></span></span>' +
-        '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + '</span>' +
+        '<span class="row-num"><b>' + R.fmtLy(r.ly) + '<small>광년</small></b>' + delta + (ex >= .05 ? '<span class="live-est">검사 전 +' + R.fmtLy(ex) + '</span>' : '') + '</span>' +
         '</button></li>';
     }).join('');
   }
@@ -554,6 +567,71 @@
   var CERT_URL = String(cfg.links.certApi || '').trim(), CERT_FROM = +cfg.certFrom || 1;
   var todayDay = Math.floor((Date.now() + KST - Date.parse(cfg.startDate + 'T00:00:00Z')) / 86400e3) + 1;
   var CERT = CERT_URL && todayDay >= CERT_FROM ? CERT_URL : '';   // 시작 DAY 전에는 지금처럼 카톡 인증 안내
+
+  /* ============================== 실시간 (타이머 인증) ==============================
+   * 인증 서버가 팀별 요약만 준다 (이름 없음): 지금 타이머를 켠 팀원 수(on), 그리고 운영진이 '실시간 위치'까지 켰을 때만
+   * 아직 공개 전인 DAY의 공부 시간(분, days) · 필기본 수(notes).
+   *   engine   → 공부 중인 팀의 탐사선에 엔진 불꽃, 순위표에 "n명 공부 중"
+   *   position → 거기에 더해 탐사선을 '검사 전 예상 위치'로 (공식 위치 + 공개 전 공부 시간). 점수는 다음 날 12:00에 확정
+   * 최신 DAY를 보고 있을 때만 적용한다 (지난 날짜를 넘겨 볼 때는 그날 기록 그대로). 공개 범위는 운영 도구 [자동 인증] 탭에서 바꾼다. */
+  var live = null, liveTimer = 0, CERTV_KEY = 'hakjeom:cert-v', certV2 = false;
+  try { certV2 = !!CERT && localStorage.getItem(CERTV_KEY) === '2'; } catch (_) {}
+  function liveView() {
+    return live && live.mode !== 'off' && hasTeams && day === model.maxDay && Date.now() - live.got < 4 * 60e3 ? live : null;   // 4분 넘게 못 받으면 끈다
+  }
+  function liveOn(id) { var t = live && live.teams[id]; return t ? +t.on || 0 : 0; }
+  // 공개 전 DAY의 공부·필기본을 광년으로 (팀 보너스는 12:00에 더해진다). 지금 공부 중이면 요약 이후 흐른 시간만큼 이어서 (최대 3분)
+  function liveLy(id) {
+    var t = live && live.mode === 'position' && live.teams[id];
+    if (!t) return 0;
+    var T = R.TYPES, pts = 0, d;
+    for (d in (t.days || {})) if (+d > model.maxDay) pts += t.days[d] / 60 * T.study_solo.per;
+    for (d in (t.notes || {})) if (+d > model.maxDay) pts += t.notes[d] * T.note.per;
+    pts += (+t.on || 0) * Math.min(180e3, Date.now() - live.got + live.age) / 3600e3 * T.study_solo.per;
+    return pts / cfg.pointsPerLy;
+  }
+  function applyLive(mapOnly) {
+    var lv = liveView(), strip = $('liveStrip'), n = 0, tn = 0;
+    if (M) updateMap(model.snapshots[introPending ? 0 : day], true);
+    if (mapOnly) return;
+    if (hasTeams) renderBoard(model.snapshots[day]);
+    if (lv) model.teams.forEach(function (t) { var on = liveOn(t.id); n += on; if (on) tn++; });
+    strip.hidden = !lv;
+    if (lv) strip.innerHTML = (n ? '<span><i class="live-dot"></i>지금 <b>' + n + '명</b> 공부 중 <small>· ' + tn + '팀 엔진 가동</small></span>' : '<span><i class="live-dot off"></i>지금은 모든 탐사선이 쉬는 중</span>') +
+      (lv.mode === 'position' ? '<small class="live-note">탐사선 위치는 <b>검사 전 예상</b>이에요 · 다음 날 12:00에 확정</small>' : '');
+  }
+  function certMode(v2) {
+    if (certV2 === v2) return;
+    certV2 = v2;
+    try { if (v2) localStorage.setItem(CERTV_KEY, '2'); else localStorage.removeItem(CERTV_KEY); } catch (_) {}
+    verifyCopy();
+  }
+  function livePoll() {
+    clearTimeout(liveTimer);
+    if (document.hidden) return;   // 다시 보일 때 이어서 (visibilitychange)
+    var next = 45e3;
+    fetch(CERT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'live' }), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var v2 = !!j && j.v >= 2;
+        certMode(v2);
+        if (!v2 || !j.ok) { live = null; next = 10 * 60e3; }   // 예전 인증 서버: 가끔만 다시 확인
+        else {
+          live = { mode: j.mode, teams: j.teams || {}, got: Date.now(), age: Math.max(0, (+j.served || +j.now) - +j.now) };
+          if (j.mode === 'off') next = 5 * 60e3;               // 꺼져 있으면 5분마다 켜졌는지만 확인
+        }
+        applyLive();
+      })
+      .catch(function () { next = 2 * 60e3; })
+      .then(function () { liveTimer = setTimeout(livePoll, next); });
+  }
+  function liveStart() {
+    if (!CERT || phase !== 'race') return;
+    livePoll();
+    setInterval(function () { if (!document.hidden && liveView() && live.mode === 'position') applyLive(true); }, 15e3);   // 사이사이 조금씩 전진
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && (!live || Date.now() - live.got > 30e3)) livePoll(); });
+  }
+
   var APPLY_TPL = '[학점스텔라 탑승 신청]\n\n이름:\n학번:\n학년 / 분반:\n같은 팀 희망 친구 (있으면, 최대 2명):\n팀장 지원 (O/X):\n카카오톡 오픈채팅 참여 가능 여부:';
   (function hero() {
     var ig = String(cfg.links.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[/?].*$/, '').trim();
@@ -676,14 +754,24 @@
     if (CERT_URL && !CERT && phase !== 'done' && phase !== 'review') {   // 곧 바뀐다는 예고
       $('verifySub').innerHTML += '<br><small>📸 ' + esc(R.fmtDate(R.dayDate(cfg, CERT_FROM), true)) + '부터는 팀원 각자 인증 페이지에서 올려요. (운영진이 DM으로 개인 PIN을 보내 드려요)</small>';
     }
-    if (CERT) {
-      $('verifySub').innerHTML = '팀원 <b>각자</b> 📸 인증하기 페이지에 타임스탬프 사진 3장과 공부 시간을 올리면 끝! 팀장이 모을 필요 없어요.';
-      $('verifyHow').innerHTML = '공부를 마칠 때마다 <b>각자</b> 올려요. 본인 확인은 운영진이 DM으로 보낸 <b>개인 PIN</b>으로 해요.';
-      $('tplPanel').innerHTML = '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
-        '<p class="note" style="margin:0 0 14px">시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.</p>' +
-        '<a class="btn primary block" href="submit.html">📸 인증하러 가기</a>';
-    }
+    verifyCopy();
   })();
+  // 인증 페이지를 쓰는 동안의 안내 문구. 인증 서버가 타이머 인증(v2)이면 그 방식으로 (서버 버전은 실시간 요약 응답으로 알게 된다 — certMode)
+  function verifyCopy() {
+    if (!CERT) return;
+    var t = certV2, keep = verifyCopy.keep || (verifyCopy.keep = { steps: $('vSteps').innerHTML, cam: $('verifyCam').innerHTML, step: $('verifyStep').innerHTML });
+    $('verifySub').innerHTML = t ? '팀원 <b>각자</b> 📸 인증하기 페이지에서 <b>공부 시작할 때 한 장, 끝날 때 한 장</b>이면 끝! 시간은 자동으로 재요.'
+      : '팀원 <b>각자</b> 📸 인증하기 페이지에 타임스탬프 사진 3장과 공부 시간을 올리면 끝! 팀장이 모을 필요 없어요.';
+    $('vSteps').innerHTML = t ? '<li><b>START</b><span>[공부 시작] 누르고 찰칵</span></li><li><b>CHECK</b><span>2시간 넘으면 한 장 더</span></li><li><b>FINISH</b><span>[공부 끝] 누르고 찰칵</span></li>' : keep.steps;
+    $('verifyCam').innerHTML = t ? '버튼을 누르면 <b>카메라가 바로</b> 열려요. 책·노트가 보이게 찍어 주세요. <small>타임스탬프 앱은 필요 없어요</small>' : keep.cam;
+    $('verifyHow').innerHTML = t ? '본인 확인은 운영진이 DM으로 보낸 <b>개인 링크</b>(또는 PIN)로 해요. 같은 팀원이 지금 공부 중인지도 볼 수 있어요.'
+      : '공부를 마칠 때마다 <b>각자</b> 올려요. 본인 확인은 운영진이 DM으로 보낸 <b>개인 PIN</b>으로 해요.';
+    $('verifyStep').innerHTML = t ? '쉴 때는 <b>[공부 끝]</b>, 다시 할 때 <b>[공부 시작]</b>. 하루 합계를 <b>30분 단위</b>로 인정해요. <small>1시간 = 1광년</small>' : keep.step;
+    $('tplPanel').innerHTML = '<div class="panel-head"><h3>📸 인증하기</h3><span class="muted">팀원 각자</span></div>' +
+      '<p class="note" style="margin:0 0 14px">' + (t ? '공부 시작·끝에 사진만 찍으면 시간은 타이머가 재고, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.'
+        : '시작·중간·종료 타임스탬프 사진 3장과 순공부 시간을 올리면, 자동 검사를 거쳐 다음 날 12:00에 탐사선이 전진해요. 필기본도 같은 페이지에서 올려요.') + '</p>' +
+      '<a class="btn primary block" href="submit.html">📸 인증하러 가기</a>';
+  }
 
   (function results() {
     if (phase !== 'done' || !hasTeams || !model.maxDay) return;
@@ -785,7 +873,9 @@
       if (!introPending) return;
       introPending = false;
       updateMap(model.snapshots[day]);
+      applyLive();
     }, { threshold: .4 });
     intro.observe(mapBox);
   }
+  liveStart();
 })();

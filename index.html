@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap">
 </noscript>
 <link rel="preload" as="image" href="assets/brand/title-logo.webp" type="image/webp">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -86,6 +86,8 @@
     <div class="demo-banner" id="demoBanner" hidden>
       <span id="demoText">DEMO 데이터로 미리보는 중입니다.</span> <a href="./">공식 현황 보기</a>
     </div>
+
+    <p class="live-strip" id="liveStrip" aria-live="polite" hidden></p>
 
     <div class="map-card">
       <div class="map-box" id="mapBox">
@@ -216,15 +218,15 @@
     </div>
     <div class="verify-grid">
       <div>
-        <ol class="vsteps">
+        <ol class="vsteps" id="vSteps">
           <li><b>START</b><span>공부 시작할 때</span></li>
           <li><b>MID</b><span>공부 내용이 보이게</span></li>
           <li><b>FINISH</b><span>공부 끝날 때</span></li>
         </ol>
         <ul class="checks">
-          <li>날짜·시간이 찍히는 <b>타임스탬프 카메라</b>로 촬영해요.</li>
+          <li id="verifyCam">날짜·시간이 찍히는 <b>타임스탬프 카메라</b>로 촬영해요.</li>
           <li id="verifyHow">팀원은 사진을 <b>팀장</b>에게 보내고, 팀장이 3명 기록과 점수를 합산해 <b>하루 한 번</b> 올려요.</li>
-          <li>식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>30분 = 5점</small></li>
+          <li id="verifyStep">식사·휴식 시간은 빼고 <b>30분 단위</b>로 인정돼요. <small>30분 = 5점</small></li>
           <li>필기본은 <b>전공과목당 1건</b>만 인정돼요. <small>같은 과목 중복 제출 불가</small></li>
           <li>매일 <b>23:59</b>까지 인증하면 다음 날 <b>12:00</b>에 점수와 이동 거리가 반영돼요.</li>
         </ul>
@@ -306,6 +308,6 @@
     window.RACE_DEMO = demo;
   })();
 </script>
-<script src="js/app.js?v=16" defer></script>
+<script src="js/app.js?v=17" defer></script>
 </body>
 </html>

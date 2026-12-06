@@ -190,6 +190,7 @@ a { color: var(--accent-2); }
   .admin input, .admin select, .admin textarea, .f-row.tight select { font-size: 16px; }
   .admin input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .admin select { min-height: 44px; }
   .admin select { height: 46px; }   /* 아이폰 사파리는 select의 min-height를 자기 값으로 덮어쓴다(40px·좁은 것은 34px로 보임) → 높이를 직접 정해 옆 입력칸과 맞춘다 */
+  .admin input[type="date"], .admin input[type="time"] { -webkit-appearance: none; appearance: none; }   /* 기본 모양 끄기: 아이폰 사파리는 날짜·시각 입력칸 너비를 자기 값(183px)으로 고정해서, 설정 탭의 시작일·시작 시각 칸이 겹쳤다 */
   .admin .btn.small { min-height: 40px; padding: 0 13px; font-size: 13.5px; }
   .del { min-height: 36px; padding: 6px 11px; font-size: 13px; }
   .add-member { padding: 10px 0; font-size: 13.5px; }

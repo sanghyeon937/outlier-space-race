@@ -22,7 +22,7 @@
 .submit-page select { height: 48px; }   /* 아이폰 사파리는 select의 min-height를 자기 값으로 덮어쓴다 → 높이를 직접 정한다 */
 .submit-page input:focus, .submit-page select:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(94, 231, 255, .15); }
 .submit-page select option { background: #11162f; }
-.submit-page input[type="time"] { color-scheme: dark; }
+.submit-page input[type="time"] { color-scheme: dark; -webkit-appearance: none; appearance: none; }   /* 기본 모양 끄기: 아이폰 사파리는 시각 입력칸 너비를 자기 값(181px)으로 고정해서, 두 칸이 겹치고 카드 밖으로 나갔다 */
 .submit-page label.check { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 500; color: var(--soft); line-height: 1.5; }
 .submit-page label.check input { width: auto; min-height: 0; margin: 3px 0 0; accent-color: var(--accent); }
 .who-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(94, 231, 255, .08); border: 1px solid rgba(94, 231, 255, .25); }

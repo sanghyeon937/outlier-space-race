@@ -168,3 +168,36 @@ a { color: var(--accent-2); }
 .ac-live button:disabled { opacity: .45; cursor: default; }
 #acNow .a-table { margin-top: 6px; }
 #acNow .note { margin: 10px 0 0; }
+
+/* ---------- 휴대폰(700px 미만): 밖에서도 인증 검토·기록 입력을 할 수 있게 ---------- */
+@media (max-width: 699px) {
+  .admin .topbar { position: static; align-items: flex-start; padding-top: 10px; padding-bottom: 8px; }   /* 두 줄짜리 머리띠가 화면을 계속 가리지 않게 */
+  .a-actions { gap: 6px 8px; }
+  .a-tabs { margin-top: 4px; scrollbar-width: none; }
+  .a-tabs::-webkit-scrollbar { display: none; }
+  .a-tabs button { padding: 13px 13px; font-size: 14.5px; }
+  .a-main { margin-top: 12px; margin-bottom: calc(40px + var(--safe-b)); }
+  /* 내용이 화면보다 넓어지지 않게: 한 칸은 화면 폭까지만, 제목 줄의 선택 상자는 다음 줄로 */
+  .a-grid { grid-template-columns: minmax(0, 1fr); }
+  .a-grid > *, .a-side > * { min-width: 0; }
+  .admin .panel { padding: 16px 14px; }
+  .admin .panel-head { flex-wrap: wrap; row-gap: 8px; }
+  .f-row { align-items: end; }   /* 설명이 두 줄인 칸 옆에서도 입력칸 높이가 맞게 */
+  .f-row.tight { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .a-form > .f-btns .btn { flex: 1 1 auto; }
+  .f-row.tight select { flex: 1 1 120px; min-width: 0; max-width: 100%; }
+  /* 16px 미만 입력칸은 아이폰이 누를 때 화면을 확대한다 + 손가락으로 누르기 쉬운 높이 */
+  .admin input, .admin select, .admin textarea, .f-row.tight select { font-size: 16px; }
+  .admin input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .admin select { min-height: 44px; }
+  .admin .btn.small { min-height: 40px; padding: 0 13px; font-size: 13.5px; }
+  .del { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+  .add-member { padding: 10px 0; font-size: 13.5px; }
+  .a-table { font-size: 13.5px; }
+  .a-table th, .a-table td { padding: 8px 6px; }
+  .a-scroll { overflow: auto; -webkit-overflow-scrolling: touch; }
+  .team-card .f-row { grid-template-columns: 56px minmax(0, 1fr) 48px; }
+  .ac-item { padding: 12px; }
+  .ac-item header { flex-wrap: wrap; }
+  .a-dialog > div { padding: 18px 16px calc(18px + var(--safe-b)); }
+  .d-btns .btn { flex: 1 1 auto; }
+}

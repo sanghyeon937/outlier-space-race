@@ -189,6 +189,7 @@ a { color: var(--accent-2); }
   /* 16px 미만 입력칸은 아이폰이 누를 때 화면을 확대한다 + 손가락으로 누르기 쉬운 높이 */
   .admin input, .admin select, .admin textarea, .f-row.tight select { font-size: 16px; }
   .admin input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .admin select { min-height: 44px; }
+  .admin select { height: 46px; }   /* 아이폰 사파리는 select의 min-height를 자기 값으로 덮어쓴다(40px·좁은 것은 34px로 보임) → 높이를 직접 정해 옆 입력칸과 맞춘다 */
   .admin .btn.small { min-height: 40px; padding: 0 13px; font-size: 13.5px; }
   .del { min-height: 36px; padding: 6px 11px; font-size: 13px; }
   .add-member { padding: 10px 0; font-size: 13.5px; }

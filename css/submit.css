@@ -19,6 +19,7 @@
   font: inherit; font-size: 16px;   /* 16px 미만이면 아이폰이 입력할 때 화면을 확대한다 */
   color: var(--text); background: rgba(0, 0, 0, .35); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; width: 100%; min-width: 0; min-height: 48px;
 }
+.submit-page select { height: 48px; }   /* 아이폰 사파리는 select의 min-height를 자기 값으로 덮어쓴다 → 높이를 직접 정한다 */
 .submit-page input:focus, .submit-page select:focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(94, 231, 255, .15); }
 .submit-page select option { background: #11162f; }
 .submit-page input[type="time"] { color-scheme: dark; }

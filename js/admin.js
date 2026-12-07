@@ -960,17 +960,14 @@
       notes.push({ team: e.team, member: e.member || '', subject: e.target || '', day: e.day });
     });
     notes.sort(function (a, b) { return ((teamById(a.team) || {}).no - (teamById(b.team) || {}).no) || a.member.localeCompare(b.member); });
-    var bnl = R.bestNoteList(aw0);
-    ['awNote', 'awNote2'].forEach(function (sid, k) {
-      var bn = bnl[k], cur = '', sel = $(sid);
-      sel.innerHTML = '<option value="">심사 전 (미정)</option>' + notes.map(function (n, i) {
-        if (bn && bn.team === n.team && (bn.member || '') === n.member && (bn.subject || '') === n.subject) cur = String(i);
-        return '<option value="' + i + '">' + esc(R.teamLabel(teamById(n.team))) + ' · ' + esc(n.member || '?') + ' · ' + esc(n.subject || '과목 미기재') + ' (DAY ' + R.pad2(n.day) + ')</option>';
-      }).join('');
-      if (bn && !cur) { sel.insertAdjacentHTML('beforeend', '<option value="keep">' + esc(R.teamLabel(teamById(bn.team)) + ' · ' + (bn.member || '') + ' · ' + (bn.subject || '')) + ' (지정됨)</option>'); cur = 'keep'; }
-      sel.value = cur;
-      sel._notes = notes;
-    });
+    var bn = aw0.bestNote, curNote = '';
+    $('awNote').innerHTML = '<option value="">심사 전 (미정)</option>' + notes.map(function (n, i) {
+      if (bn && bn.team === n.team && (bn.member || '') === n.member && (bn.subject || '') === n.subject) curNote = String(i);
+      return '<option value="' + i + '">' + esc(R.teamLabel(teamById(n.team))) + ' · ' + esc(n.member || '?') + ' · ' + esc(n.subject || '과목 미기재') + ' (DAY ' + R.pad2(n.day) + ')</option>';
+    }).join('');
+    if (bn && bn.team && !curNote) { $('awNote').insertAdjacentHTML('beforeend', '<option value="keep">' + esc(R.teamLabel(teamById(bn.team)) + ' · ' + (bn.member || '') + ' · ' + (bn.subject || '')) + ' (지정됨)</option>'); curNote = 'keep'; }
+    $('awNote').value = curNote;
+    $('awNote')._notes = notes;
     $('awHold').checked = !!aw0.hold;
     var prizes = cfg.prizes || {};
     function names(r) { return (r.team.members || []).filter(function (m) { return m.name; }).map(function (m, i) { return (i === 0 ? '👑 ' : '') + m.name; }).join(' · '); }
@@ -979,7 +976,7 @@
       '<ul class="aw-list">' +
       '<li><span>🥇 종합 우승 · ' + (prizes.first || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.first.length ? aw.first.map(function (r) { return esc(R.teamFull(r.team)) + ' <small>' + esc(names(r)) + '</small>'; }).join('<br>') : '—') + '</b></li>' +
       '<li><span>🥈 종합 준우승 · ' + (prizes.second || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.second.length ? aw.second.map(function (r) { return esc(R.teamFull(r.team)) + ' <small>' + esc(names(r)) + '</small>'; }).join('<br>') : '—') + '</b></li>' +
-      '<li><span>📝 우수 필기본 · ' + (prizes.bestNote || 0).toLocaleString('ko-KR') + '원 × ' + R.BEST_NOTE_N + '명</span><b>' + (aw.bestNotes.length ? aw.bestNotes.map(function (bn) { return esc(bn.member || R.teamFull(bn.team)) + ' <small>' + esc(R.teamFull(bn.team) + (bn.subject ? ' · ' + bn.subject : '')) + '</small>'; }).join('<br>') : '심사 전') + '</b></li></ul>';
+      '<li><span>📝 우수 필기본 · ' + (prizes.bestNote || 0).toLocaleString('ko-KR') + '원</span><b>' + (aw.bestNote ? esc(aw.bestNote.member || R.teamFull(aw.bestNote.team)) + ' <small>' + esc(R.teamFull(aw.bestNote.team) + (aw.bestNote.subject ? ' · ' + aw.bestNote.subject : '')) + '</small>' : '심사 전') + '</b></li></ul>';
   }
   function setAwards(fn) {
     var a = data.config.awards = clone(data.config.awards || { first: [], second: [], bestNote: null, hold: false });
@@ -987,19 +984,11 @@
   }
   $('awFirst').addEventListener('change', function () { var v = this.value; setAwards(function (a) { a.first = v ? [v] : []; }); });
   $('awSecond').addEventListener('change', function () { var v = this.value; setAwards(function (a) { a.second = v ? [v] : []; }); });
-  // 우수 필기본 두 칸: 칸마다 고른 값을 자리(0·1)에 넣는다. 둘 다 비면 null (예전 형식과 같게)
-  function onNote() {
-    var v = this.value, n = this._notes || [], k = +this.dataset.i;
+  $('awNote').addEventListener('change', function () {
+    var v = this.value, n = this._notes || [];
     if (v === 'keep') return;
-    setAwards(function (a) {
-      var list = R.bestNoteList(a), slots = [list[0] || null, list[1] || null];
-      slots[k] = v === '' ? null : { team: n[+v].team, member: n[+v].member, subject: n[+v].subject };
-      var kept = slots.filter(Boolean);
-      a.bestNote = kept.length ? kept : null;
-    });
-  }
-  $('awNote').addEventListener('change', onNote);
-  $('awNote2').addEventListener('change', onNote);
+    setAwards(function (a) { a.bestNote = v === '' ? null : { team: n[+v].team, member: n[+v].member, subject: n[+v].subject }; });
+  });
   $('awHold').addEventListener('change', function () { var v = this.checked; setAwards(function (a) { a.hold = v; }); });
   $('exportXlsx').addEventListener('click', function () {
     try {

@@ -89,7 +89,7 @@
     'schedule.recruitStart': '모집 시작일', 'schedule.recruitEnd': '모집 마감일', 'schedule.matching': '팀 매칭일',
     'schedule.finalReview': '최종 검수일', 'schedule.results': '결과 발표일',
     'links.instagram': '인스타그램 계정', 'links.openChat': '오픈채팅방 주소', 'links.site': '사이트 주소', 'links.certApi': '인증 서버 주소', certFrom: '인증 페이지 시작 DAY',
-    'prizes.first': '우승 상금', 'prizes.second': '준우승 상금', 'prizes.bestNote': '우수 필기본 상금(1인)',
+    'prizes.first': '우승 상금', 'prizes.second': '준우승 상금', 'prizes.bestNote': '우수 필기본 상금',
     'awards.first': '종합 우승', 'awards.second': '종합 준우승', 'awards.bestNote': '우수 필기본', 'awards.hold': '결과 발표 보류'
   };
   function flat(o, pre, out) {
@@ -106,9 +106,8 @@
     function show(p, v) {
       if (v === undefined || v === null || v === '') return /^awards\./.test(p) ? '자동' : '(비어 있음)';
       if (v === true) return '켬'; if (v === false) return '끔';
-      function one(x) { return x && typeof x === 'object' ? (x.member ? x.member + (x.subject ? ' · ' + x.subject : '') : (names[x.team] || JSON.stringify(x))) : (names[x] || x); }   // 팀 id 또는 우수 필기본 수상자
-      if (Array.isArray(v)) return v.length ? v.map(one).join(', ') : '자동';
-      if (typeof v === 'object') return one(v);
+      if (Array.isArray(v)) return v.length ? v.map(function (id) { return names[id] || id; }).join(', ') : '자동';
+      if (typeof v === 'object') return v.member ? v.member + (v.subject ? ' · ' + v.subject : '') : JSON.stringify(v);
       if (typeof v === 'number' && /^prizes\./.test(p)) return v.toLocaleString('ko-KR') + '원';
       return String(v);
     }
@@ -370,8 +369,8 @@
     }
     aw.first.forEach(function (r) { payRow('🥇 종합 우승', r.team, members(r.team).map(function (m) { return m.name; }), aw.prizes.first, (aw.first.length > 1 ? '공동 수상 — 상금 배분은 운영진 결정' : '') + (aw.manual.first ? ' 운영진 지정' : '')); });
     aw.second.forEach(function (r) { payRow('🥈 종합 준우승', r.team, members(r.team).map(function (m) { return m.name; }), aw.prizes.second, (aw.second.length > 1 ? '공동 수상 — 상금 배분은 운영진 결정' : '') + (aw.manual.second ? ' 운영진 지정' : '')); });
-    aw.bestNotes.forEach(function (bn) { payRow('📝 우수 필기본', bn.team, bn.member ? [bn.member] : members(bn.team).map(function (m) { return m.name; }), aw.prizes.bestNote, bn.subject ? '과목: ' + bn.subject : ''); });
-    for (var bi = aw.bestNotes.length; bi < R.BEST_NOTE_N; bi++) pay.push(['📝 우수 필기본', '', '(심사 후 운영 도구 [결과·정산] 탭에서 지정)', '', int(aw.prizes.bestNote), '', '']);
+    if (aw.bestNote) payRow('📝 우수 필기본', aw.bestNote.team, aw.bestNote.member ? [aw.bestNote.member] : members(aw.bestNote.team).map(function (m) { return m.name; }), aw.prizes.bestNote, aw.bestNote.subject ? '과목: ' + aw.bestNote.subject : '');
+    else pay.push(['📝 우수 필기본', '', '(심사 후 운영 도구 [결과·정산] 탭에서 지정)', '', int(aw.prizes.bestNote), '', '']);
     if (aw.first.length + aw.second.length === 0) pay.push(['', '', '(기록이 공개되면 최종 순위로 자동 계산됩니다)', '', '', '', '']);
     sheets.push({ name: '상금 정산', cols: [14, 16, 26, 6, 11, 15, 30], rows: pay });
 

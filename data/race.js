@@ -32,7 +32,7 @@ window.RACE_DATA = {
     "prizes": {
       "first": 100000,
       "second": 50000,
-      "bestNote": 30000
+      "bestNote": 50000
     },
     "awards": {
       "first": [],

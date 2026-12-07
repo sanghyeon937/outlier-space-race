@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-07T15:03:50.542Z",
+  "updatedAt": "2026-12-07T15:21:44.807Z",
   "publishedThrough": 2,
   "config": {
     "startDate": "2026-12-06",
@@ -833,8 +833,8 @@ window.RACE_DATA = {
       "type": "study_solo",
       "qty": 5.5,
       "auto": "timer",
-      "at": "2026-12-07T08:43:21.491Z",
-      "memo": "타이머 인증 · 1회 · 5시간 31분",
+      "at": "2026-12-07T14:35:45.094Z",
+      "memo": "타이머 인증 · 2회 · 5시간 55분",
       "pts": 55
     },
     {

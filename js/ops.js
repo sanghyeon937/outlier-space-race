@@ -409,10 +409,13 @@
     sheets.push({ name: '누적 광년', cols: [6, 16].concat(days.map(function () { return 9; })), rows: lrows });
 
     // 5. 필기본 목록 (우수 필기본 심사용)
-    var nrows = [['DAY', '날짜', '팀', '작성자', '과목', '점수', '메모']];
+    var nrows = [['DAY', '날짜', '팀', '작성자', '과목', '점수', '누적 개인 공부(시간)', '우수 필기본 자격(' + R.BEST_NOTE_MIN_H + '시간 이상)', '메모']];
     model.data.ledger.filter(function (e) { return e.type === 'note'; }).sort(function (a, b) { return (a.day - b.day) || String(a.team).localeCompare(String(b.team)); })
-      .forEach(function (e) { nrows.push([+e.day, dstr(+e.day), R.teamLabel(teamsById[e.team]), e.member || '', e.target || '', int(R.entryPoints(e)), e.memo || '']); });
-    sheets.push({ name: '필기본 목록', cols: [6, 10, 6, 10, 20, 7, 30], rows: nrows });
+      .forEach(function (e) {
+        var h = e.member ? R.memberStudyH(model.data.ledger, e.team, e.member) : 0;
+        nrows.push([+e.day, dstr(+e.day), R.teamLabel(teamsById[e.team]), e.member || '', e.target || '', int(R.entryPoints(e)), n1(h), h >= R.BEST_NOTE_MIN_H ? '✓' : '미달', e.memo || '']);
+      });
+    sheets.push({ name: '필기본 목록', cols: [6, 10, 6, 10, 20, 7, 12, 14, 30], rows: nrows });
 
     // 6. 전체 기록 (원장)
     var erows = [['DAY', '날짜', '팀', '분류', '유형', '팀원', '수량', '단위', '점수', '광년', '대상·과목', '메모', '입력 시각', '기록 ID']];

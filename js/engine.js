@@ -469,6 +469,8 @@
     var aw = c.awards || {};
     [].concat(aw.first || [], aw.second || []).forEach(function (id) { if (!ids[id]) errors.push('시상 설정에 등록되지 않은 팀이 있습니다 (' + id + ').'); });
     if (aw.bestNote && aw.bestNote.team && !ids[aw.bestNote.team]) errors.push('우수 필기본 수상 팀이 등록되어 있지 않습니다.');
+    else if (aw.bestNote && aw.bestNote.member && memberStudyH(raw.ledger, aw.bestNote.team, aw.bestNote.member) < BEST_NOTE_MIN_H)
+      warnings.push('우수 필기본 수상자(' + aw.bestNote.member + ')의 누적 개인 공부가 ' + BEST_NOTE_MIN_H + '시간 미만입니다.');
     [].concat(aw.first || []).forEach(function (id) { if ([].concat(aw.second || []).indexOf(id) >= 0 && ids[id]) warnings.push(teamLabel(ids[id]) + '이(가) 우승과 준우승에 모두 지정되어 있습니다.'); });
 
     // 실제로 순위를 계산해 본다
@@ -487,6 +489,12 @@
    *  config.awards 에 운영자가 지정한 값이 있으면 그것을, 없으면 마지막 공개일의 순위를 쓴다.
    *  공동 1위가 나오면 준우승은 자동으로 정하지 않는다 (운영진이 지정)
    * ------------------------------------------------------------------ */
+  // 우수 필기본 자격: 대회 기간 누적 개인 공부 BEST_NOTE_MIN_H시간 이상 (학생회 규칙, 2026-12-08)
+  var BEST_NOTE_MIN_H = 30;
+  function memberStudyH(ledger, team, member) {
+    return [].concat(ledger || []).filter(function (e) { return e.type === 'study_solo' && e.team === team && e.member === member; })
+      .reduce(function (a, e) { return a + (+e.qty || 0); }, 0);
+  }
   function awards(model) {
     var cfg = model.config, a = cfg.awards || {}, snap = model.snapshots[model.maxDay];
     var out = { day: model.maxDay, first: [], second: [], bestNote: null, hold: !!a.hold, manual: { first: false, second: false },
@@ -544,7 +552,7 @@
 
   root.Race = {
     TYPES: TYPES, ZONES: ZONES, SHIPS: SHIPS, shipOf: shipOf, DEFAULT_CONFIG: DEFAULT_CONFIG,
-    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints, checkData: checkData, awards: awards, isISO: isISO,
+    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints, checkData: checkData, awards: awards, memberStudyH: memberStudyH, BEST_NOTE_MIN_H: BEST_NOTE_MIN_H, isISO: isISO,
     dailyLogText: dailyLogText, teamLabel: teamLabel, teamFull: teamFull,
     fmtLy: fmtLy, fmtPts: fmtPts, fmtDate: fmtDate, dayDate: dayDate, parseISO: parseISO, pad2: pad2, round1: round1
   };

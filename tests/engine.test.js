@@ -190,6 +190,16 @@ test('awards: 공동 1위면 준우승은 자동으로 정하지 않음 · 2위 
   m = R.compute({ teams: [{ id: 'a', no: 1 }, { id: 'b', no: 2 }, { id: 'c', no: 3 }], ledger: [e(1, 'a', 'adjust', { pts: 900 }), e(1, 'b', 'adjust', { pts: 500 }), e(1, 'c', 'adjust', { pts: 500 })] });
   a = R.awards(m); assert.strictEqual(a.first.length, 1); assert.deepStrictEqual(plain(a.second.map(r => r.id).sort()), ['b', 'c']);
 });
+test('우수 필기본 자격: 누적 개인 공부 30시간 이상', () => {
+  const teams = [{ id: 'a', no: 1, members: [{ name: '하은' }, { name: '민준' }] }];
+  const ledger = [e(1, 'a', 'study_solo', { member: '하은', qty: 8 }), e(2, 'a', 'study_solo', { member: '하은', qty: 8 }), e(3, 'a', 'study_solo', { member: '하은', qty: 8 }),
+    e(4, 'a', 'study_solo', { member: '하은', qty: 6 }), e(4, 'a', 'study_solo', { member: '민준', qty: 29.5 }), e(4, 'a', 'note', { member: '민준', target: '회계' })];
+  assert.strictEqual(R.BEST_NOTE_MIN_H, 30);
+  assert.strictEqual(R.memberStudyH(ledger, 'a', '하은'), 30); assert.strictEqual(R.memberStudyH(ledger, 'a', '민준'), 29.5);
+  const warn = aw => R.checkData({ teams, config: { days: 11, awards: aw }, ledger, publishedThrough: 11 }).warnings.filter(w => w.includes('우수 필기본'));
+  assert.strictEqual(warn({ bestNote: { team: 'a', member: '하은', subject: '회계' } }).length, 0, '30시간이면 자격 있음');
+  assert.strictEqual(warn({ bestNote: { team: 'a', member: '민준', subject: '회계' } }).length, 1, '29.5시간이면 경고');
+});
 test('awards: 운영진 지정 · 우수 필기본 · 발표 보류 · 기록 없을 때', () => {
   const teams = [{ id: 'a', no: 1 }, { id: 'b', no: 2 }, { id: 'c', no: 3 }];
   const m = R.compute({ teams, config: { awards: { first: ['c'], second: ['a'], bestNote: { team: 'b', member: '하은', subject: '회계원리' }, hold: true } },

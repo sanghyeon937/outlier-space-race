@@ -942,6 +942,9 @@
     var dupAw = aw.first.filter(function (r) { return aw.second.indexOf(r) >= 0; });
     if (dupAw.length) warn.push(R.teamFull(dupAw[0].team) + '이(가) 우승과 준우승에 모두 지정되어 있어요. 하나를 고쳐 주세요.');
     if ((data.publishedThrough || 0) < cfg.days) warn.push('공개 범위가 DAY ' + R.pad2(data.publishedThrough || 0) + '까지라 최종 순위가 아직 다 반영되지 않았어요. 결과 발표 전에 공개 범위를 DAY ' + R.pad2(cfg.days) + '로 올리고 게시하세요.');
+    var bnw = aw0.bestNote;
+    if (bnw && bnw.member && R.memberStudyH(data.ledger, bnw.team, bnw.member) < R.BEST_NOTE_MIN_H)
+      warn.push('우수 필기본으로 고른 ' + bnw.member + '의 누적 개인 공부가 ' + R.fmtLy(R.memberStudyH(data.ledger, bnw.team, bnw.member)) + '시간이라 자격(' + R.BEST_NOTE_MIN_H + '시간 이상)에 못 미쳐요.');
     $('awWarn').hidden = !warn.length; $('awWarn').innerHTML = warn.map(esc).join('<br>');
     var snap = pubModel.snapshots[pubModel.maxDay], rows = snap ? snap.rows : [];
     function teamOpts(sel, autoLabel, cur) {
@@ -960,10 +963,12 @@
       notes.push({ team: e.team, member: e.member || '', subject: e.target || '', day: e.day });
     });
     notes.sort(function (a, b) { return ((teamById(a.team) || {}).no - (teamById(b.team) || {}).no) || a.member.localeCompare(b.member); });
-    var bn = aw0.bestNote, curNote = '';
+    var bn = aw0.bestNote, curNote = '', MIN_H = R.BEST_NOTE_MIN_H;
+    // 자격: 누적 개인 공부 MIN_H시간 이상 — 못 미치는 필기본은 목록에 보이되 고를 수 없게 (이미 지정된 것은 그대로 두고 경고)
     $('awNote').innerHTML = '<option value="">심사 전 (미정)</option>' + notes.map(function (n, i) {
-      if (bn && bn.team === n.team && (bn.member || '') === n.member && (bn.subject || '') === n.subject) curNote = String(i);
-      return '<option value="' + i + '">' + esc(R.teamLabel(teamById(n.team))) + ' · ' + esc(n.member || '?') + ' · ' + esc(n.subject || '과목 미기재') + ' (DAY ' + R.pad2(n.day) + ')</option>';
+      var h = R.memberStudyH(data.ledger, n.team, n.member), cur = bn && bn.team === n.team && (bn.member || '') === n.member && (bn.subject || '') === n.subject;
+      if (cur) curNote = String(i);
+      return '<option value="' + i + '"' + (h < MIN_H && !cur ? ' disabled' : '') + '>' + esc(R.teamLabel(teamById(n.team))) + ' · ' + esc(n.member || '?') + ' · ' + esc(n.subject || '과목 미기재') + ' (DAY ' + R.pad2(n.day) + ') · 공부 ' + R.fmtLy(h) + '시간' + (h < MIN_H ? ' — ' + MIN_H + '시간 미만' : ' ✓') + '</option>';
     }).join('');
     if (bn && bn.team && !curNote) { $('awNote').insertAdjacentHTML('beforeend', '<option value="keep">' + esc(R.teamLabel(teamById(bn.team)) + ' · ' + (bn.member || '') + ' · ' + (bn.subject || '')) + ' (지정됨)</option>'); curNote = 'keep'; }
     $('awNote').value = curNote;

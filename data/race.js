@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-07T15:21:44.807Z",
+  "updatedAt": "2026-12-07T15:42:28.248Z",
   "publishedThrough": 2,
   "config": {
     "startDate": "2026-12-06",
@@ -747,11 +747,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "상현",
       "type": "study_solo",
-      "qty": 2,
+      "qty": 3,
       "auto": "timer",
-      "at": "2026-12-07T08:39:51.795Z",
-      "memo": "타이머 인증 · 1회 · 2시간",
-      "pts": 20
+      "at": "2026-12-07T13:39:51.381Z",
+      "memo": "타이머 인증 · 2회 · 3시간 20분",
+      "pts": 30
     },
     {
       "id": "ct2-tmxa93dspkjdj-우영",
@@ -759,11 +759,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "우영",
       "type": "study_solo",
-      "qty": 5.5,
+      "qty": 6,
       "auto": "timer",
-      "at": "2026-12-07T13:03:30.489Z",
-      "memo": "타이머 인증 · 2회 · 5시간 32분",
-      "pts": 55
+      "at": "2026-12-07T14:19:22.390Z",
+      "memo": "타이머 인증 · 3회 · 6시간 13분",
+      "pts": 60
     },
     {
       "id": "ct2-tmxa93dspkjdj-이준",
@@ -888,6 +888,18 @@ window.RACE_DATA = {
       "auto": "bonus",
       "at": "2026-12-07T15:03:44.094Z",
       "pts": 50
+    },
+    {
+      "id": "ct2-tmxa93dspq750-채원",
+      "day": 2,
+      "team": "tmxa93dspq750",
+      "member": "채원",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-07T12:56:54.118Z",
+      "memo": "타이머 인증 · 1회 · 2시간 3분",
+      "pts": 20
     }
   ],
   "notes": {}

@@ -846,12 +846,12 @@
           return '<b>' + esc(R.teamFull(r.team)) + '</b><small>' + crew(r.team) + ' · ' + R.fmtLy(r.ly) + '광년</small>';
         }).join('') + (rows.length > 1 ? '<em>공동 수상</em>' : '') : '<b class="tbd">' + empty + '</b>') + '</div>';
     }
-    var bn = AW.bestNote;
+    var bns = AW.bestNotes;
     grid.classList.add('results');
     grid.innerHTML = teamCard('gold', '🥇 종합 우승', pz.first, AW.first, '') +
       teamCard('silver', '🥈 종합 준우승', pz.second, AW.second, '운영진 발표 예정') +
-      '<div class="award result note-award"><span class="award-rank">📝 우수 필기본 · ' + won(pz.bestNote) + '</span>' +
-      (bn ? '<b>' + esc(bn.member || R.teamFull(bn.team)) + '</b><small>' + esc(R.teamFull(bn.team)) + (bn.subject ? ' · ' + esc(bn.subject) : '') + '</small>'
+      '<div class="award result note-award"><span class="award-rank">📝 우수 필기본 · ' + won(pz.bestNote) + (R.BEST_NOTE_N > 1 ? ' × ' + R.BEST_NOTE_N + '명' : '') + '</span>' +
+      (bns.length ? bns.map(function (bn) { return '<b>' + esc(bn.member || R.teamFull(bn.team)) + '</b><small>' + esc(R.teamFull(bn.team)) + (bn.subject ? ' · ' + esc(bn.subject) : '') + '</small>'; }).join('')
           : '<b class="tbd">심사 결과 발표 예정</b>') + '</div>';
     sub.innerHTML = '🏆 <b>최종 결과 발표!</b> DAY ' + R.pad2(model.maxDay) + ' 최종 순위 기준 · 모든 선원 여러분 수고하셨습니다.';
   })();

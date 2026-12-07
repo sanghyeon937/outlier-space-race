@@ -182,7 +182,7 @@ test('awards: 1위·2위 자동 결정', () => {
   const m = R.compute({ teams: [{ id: 'a', no: 1 }, { id: 'b', no: 2 }, { id: 'c', no: 3 }], ledger: [e(1, 'a', 'adjust', { pts: 300 }), e(1, 'b', 'adjust', { pts: 500 }), e(1, 'c', 'adjust', { pts: 100 })] });
   const a = R.awards(m);
   assert.deepStrictEqual(plain(a.first.map(r => r.id)), ['b']); assert.deepStrictEqual(plain(a.second.map(r => r.id)), ['a']);
-  assert.strictEqual(a.prizes.first, 100000); assert.strictEqual(a.hold, false); assert.strictEqual(a.bestNote, null);
+  assert.strictEqual(a.prizes.first, 100000); assert.strictEqual(a.prizes.bestNote, 30000); assert.strictEqual(a.hold, false); assert.deepStrictEqual(plain(a.bestNotes), []);
 });
 test('awards: 공동 1위면 준우승은 자동으로 정하지 않음 · 2위 동점은 공동 준우승', () => {
   let m = R.compute({ teams: [{ id: 'a', no: 1 }, { id: 'b', no: 2 }, { id: 'c', no: 3 }], ledger: [e(1, 'a', 'adjust', { pts: 500 }), e(1, 'b', 'adjust', { pts: 500 }), e(1, 'c', 'adjust', { pts: 100 })] });
@@ -196,7 +196,11 @@ test('awards: 운영진 지정 · 우수 필기본 · 발표 보류 · 기록 �
     ledger: [e(1, 'a', 'adjust', { pts: 300 }), e(1, 'b', 'adjust', { pts: 500 })] });
   const a = R.awards(m);
   assert.deepStrictEqual(plain(a.first.map(r => r.id)), ['c']); assert.deepStrictEqual(plain(a.second.map(r => r.id)), ['a']);
-  assert.strictEqual(a.manual.first, true); assert.strictEqual(a.bestNote.member, '하은'); assert.strictEqual(a.bestNote.team.no, 2); assert.strictEqual(a.hold, true);
+  assert.strictEqual(a.manual.first, true); assert.strictEqual(a.bestNotes.length, 1, '예전 형식(한 명)도 읽음'); assert.strictEqual(a.bestNotes[0].member, '하은'); assert.strictEqual(a.bestNotes[0].team.no, 2); assert.strictEqual(a.hold, true);
+  // 우수 필기본 2명 (세 명 이상이면 앞의 두 명만)
+  const two = R.awards(R.compute({ teams, config: { awards: { bestNote: [{ team: 'b', member: '하은', subject: '회계원리' }, { team: 'a', member: '민준', subject: '마케팅' }, { team: 'c', member: '셋째' }] } }, ledger: [e(1, 'a', 'adjust', { pts: 300 })] }));
+  assert.deepStrictEqual(plain(two.bestNotes.map(b => b.member)), ['하은', '민준']); assert.strictEqual(R.BEST_NOTE_N, 2);
+  assert(R.checkData({ teams, config: { awards: { bestNote: [{ team: 'zz', member: 'x' }] } }, ledger: [] }).errors.some(x => x.includes('우수 필기본')), '없는 팀이면 오류');
   const empty = R.awards(R.compute({ teams, ledger: [] }));
   assert.strictEqual(empty.first.length, 0);
   // 지정만 하고 1위가 비어 있으면 2위는 자동(1위 제외 최고 순위)

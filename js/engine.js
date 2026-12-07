@@ -90,7 +90,7 @@
       matching: '2026-12-06', finalReview: '2026-12-17', results: '2026-12-18'
     },
     links: { instagram: '', openChat: '', site: '' },   // links.certApi(팀원 인증 서버 주소)는 운영 도구에서 넣을 때만 생긴다 — 기본값에 넣으면 기존 작업본의 설정 지문이 달라져 '게시 안 된 변경'이 생김
-    prizes: { first: 100000, second: 50000, bestNote: 50000 },
+    prizes: { first: 100000, second: 50000, bestNote: 30000 },   // bestNote: 우수 필기본 1인당 (BEST_NOTE_N명)
     // 최종 시상: 비워 두면 최종 순위로 자동 결정. 운영 도구 [결과·정산] 탭에서 직접 지정하거나 발표를 보류할 수 있다
     awards: { first: [], second: [], bestNote: null, hold: false }
   };
@@ -468,7 +468,7 @@
     // 시상 설정
     var aw = c.awards || {};
     [].concat(aw.first || [], aw.second || []).forEach(function (id) { if (!ids[id]) errors.push('시상 설정에 등록되지 않은 팀이 있습니다 (' + id + ').'); });
-    if (aw.bestNote && aw.bestNote.team && !ids[aw.bestNote.team]) errors.push('우수 필기본 수상 팀이 등록되어 있지 않습니다.');
+    bestNoteList(aw).forEach(function (bn) { if (!ids[bn.team]) errors.push('우수 필기본 수상 팀이 등록되어 있지 않습니다.'); });
     [].concat(aw.first || []).forEach(function (id) { if ([].concat(aw.second || []).indexOf(id) >= 0 && ids[id]) warnings.push(teamLabel(ids[id]) + '이(가) 우승과 준우승에 모두 지정되어 있습니다.'); });
 
     // 실제로 순위를 계산해 본다
@@ -487,9 +487,14 @@
    *  config.awards 에 운영자가 지정한 값이 있으면 그것을, 없으면 마지막 공개일의 순위를 쓴다.
    *  공동 1위가 나오면 준우승은 자동으로 정하지 않는다 (운영진이 지정)
    * ------------------------------------------------------------------ */
+  // 우수 필기본 수상자: 최대 BEST_NOTE_N명 (예전 작업본의 한 명짜리 값도 그대로 읽는다)
+  var BEST_NOTE_N = 2;
+  function bestNoteList(a) {
+    return [].concat((a && a.bestNote) || []).filter(function (bn) { return bn && bn.team; }).slice(0, BEST_NOTE_N);
+  }
   function awards(model) {
     var cfg = model.config, a = cfg.awards || {}, snap = model.snapshots[model.maxDay];
-    var out = { day: model.maxDay, first: [], second: [], bestNote: null, hold: !!a.hold, manual: { first: false, second: false },
+    var out = { day: model.maxDay, first: [], second: [], bestNotes: [], hold: !!a.hold, manual: { first: false, second: false },
       prizes: cfg.prizes || DEFAULT_CONFIG.prizes };
     if (!snap || !model.maxDay || !snap.rows.length) return out;
     function pick(ids) { return [].concat(ids || []).map(function (id) { return snap.byId[id]; }).filter(Boolean); }
@@ -501,11 +506,10 @@
       var rest = snap.rows.filter(function (r) { return out.first.indexOf(r) < 0; });
       if (rest.length) out.second = rest.filter(function (r) { return r.rank === rest[0].rank; });
     }
-    var bn = a.bestNote;
-    if (bn && bn.team) {
+    bestNoteList(a).forEach(function (bn) {
       var team = model.teams.filter(function (t) { return t.id === bn.team; })[0];
-      if (team) out.bestNote = { team: team, member: bn.member || '', subject: bn.subject || '' };
-    }
+      if (team) out.bestNotes.push({ team: team, member: bn.member || '', subject: bn.subject || '' });
+    });
     return out;
   }
 
@@ -544,7 +548,7 @@
 
   root.Race = {
     TYPES: TYPES, ZONES: ZONES, SHIPS: SHIPS, shipOf: shipOf, DEFAULT_CONFIG: DEFAULT_CONFIG,
-    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints, checkData: checkData, awards: awards, isISO: isISO,
+    normalize: normalize, compute: compute, validate: validate, entryPoints: entryPoints, checkData: checkData, awards: awards, bestNoteList: bestNoteList, BEST_NOTE_N: BEST_NOTE_N, isISO: isISO,
     dailyLogText: dailyLogText, teamLabel: teamLabel, teamFull: teamFull,
     fmtLy: fmtLy, fmtPts: fmtPts, fmtDate: fmtDate, dayDate: dayDate, parseISO: parseISO, pad2: pad2, round1: round1
   };

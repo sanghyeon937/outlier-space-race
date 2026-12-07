@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-07T15:02:12.583Z",
+  "updatedAt": "2026-12-07T15:03:50.542Z",
   "publishedThrough": 2,
   "config": {
     "startDate": "2026-12-06",
@@ -856,7 +856,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-07T15:02:12.578Z",
+      "at": "2026-12-07T15:03:44.094Z",
       "pts": 50
     },
     {
@@ -866,7 +866,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-07T15:02:12.578Z",
+      "at": "2026-12-07T15:03:44.094Z",
       "pts": 50
     },
     {
@@ -876,7 +876,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-07T15:02:12.578Z",
+      "at": "2026-12-07T15:03:44.094Z",
       "pts": 50
     },
     {
@@ -886,7 +886,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-07T15:02:12.578Z",
+      "at": "2026-12-07T15:03:44.094Z",
       "pts": 50
     }
   ],

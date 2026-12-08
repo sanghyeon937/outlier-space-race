@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-08T15:27:25.608Z",
+  "updatedAt": "2026-12-08T15:30:36.184Z",
   "publishedThrough": 3,
   "config": {
     "startDate": "2026-12-06",
@@ -915,6 +915,19 @@ window.RACE_DATA = {
       "pts": 20
     },
     {
+      "id": "cmxedff515wo",
+      "day": 3,
+      "team": "tmxa93dspfxye",
+      "member": "지민",
+      "auto": "mxedff515wo",
+      "at": "2026-12-08T07:21:48.133Z",
+      "type": "note",
+      "qty": 1,
+      "target": "품질경영관리",
+      "memo": "자동 인증 · 4장 시험범위 정리",
+      "pts": 20
+    },
+    {
       "id": "cmxee5awowigc",
       "day": 3,
       "team": "tmxa93dspfxye",
@@ -964,6 +977,19 @@ window.RACE_DATA = {
       "qty": 1,
       "target": "실험계획법",
       "memo": "자동 인증",
+      "pts": 20
+    },
+    {
+      "id": "cmxepiis4bg5a",
+      "day": 3,
+      "team": "tmxa93dsppnpk",
+      "member": "준하",
+      "auto": "mxepiis4bg5a",
+      "at": "2026-12-08T13:00:08.212Z",
+      "type": "note",
+      "qty": 1,
+      "target": "생산관리심화",
+      "memo": "자동 인증 · P110-144",
       "pts": 20
     },
     {
@@ -1017,6 +1043,30 @@ window.RACE_DATA = {
       "target": "생산관리심화",
       "memo": "자동 인증 · 물류파트",
       "pts": 20
+    },
+    {
+      "id": "ct3-tmxa93dsp3bz3-연승",
+      "day": 3,
+      "team": "tmxa93dsp3bz3",
+      "member": "연승",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-08T08:18:15.103Z",
+      "memo": "타이머 인증 · 1회 · 2시간",
+      "pts": 20
+    },
+    {
+      "id": "ct3-tmxa93dsp6aub-광훈",
+      "day": 3,
+      "team": "tmxa93dsp6aub",
+      "member": "광훈",
+      "type": "study_solo",
+      "qty": 6,
+      "auto": "timer",
+      "at": "2026-12-08T08:34:51.713Z",
+      "memo": "타이머 인증 · 1회 · 6시간 25분",
+      "pts": 60
     },
     {
       "id": "ct3-tmxa93dsp6aub-선주",
@@ -1096,11 +1146,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "상현",
       "type": "study_solo",
-      "qty": 0.5,
+      "qty": 2,
       "auto": "timer",
-      "at": "2026-12-07T13:39:51.381Z",
-      "memo": "타이머 인증 · 1회 · 30분",
-      "pts": 5
+      "at": "2026-12-08T13:19:56.143Z",
+      "memo": "타이머 인증 · 3회 · 2시간",
+      "pts": 20
     },
     {
       "id": "ct3-tmxa93dspkjdj-우영",
@@ -1108,11 +1158,23 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "우영",
       "type": "study_solo",
-      "qty": 1.5,
+      "qty": 2,
       "auto": "timer",
-      "at": "2026-12-08T07:43:16.020Z",
-      "memo": "타이머 인증 · 2회 · 1시간 33분",
-      "pts": 15
+      "at": "2026-12-08T14:06:40.585Z",
+      "memo": "타이머 인증 · 3회 · 2시간 6분",
+      "pts": 20
+    },
+    {
+      "id": "ct3-tmxa93dspkjdj-이준",
+      "day": 3,
+      "team": "tmxa93dspkjdj",
+      "member": "이준",
+      "type": "study_solo",
+      "qty": 5,
+      "auto": "timer",
+      "at": "2026-12-08T04:36:41.285Z",
+      "memo": "타이머 인증 · 1회 · 5시간 24분",
+      "pts": 50
     },
     {
       "id": "ct3-tmxa93dsppnpk-기완",
@@ -1163,6 +1225,18 @@ window.RACE_DATA = {
       "pts": 20
     },
     {
+      "id": "ct3-tmxa93dspq750-윤진",
+      "day": 3,
+      "team": "tmxa93dspq750",
+      "member": "윤진",
+      "type": "study_solo",
+      "qty": 1,
+      "auto": "timer",
+      "at": "2026-12-08T10:12:22.194Z",
+      "memo": "타이머 인증 · 1회 · 1시간",
+      "pts": 10
+    },
+    {
       "id": "ct3-tmxa93dspq750-채원",
       "day": 3,
       "team": "tmxa93dspq750",
@@ -1211,13 +1285,33 @@ window.RACE_DATA = {
       "pts": 40
     },
     {
+      "id": "cbdaily2h-tmxa93dspkjdj-3",
+      "day": 3,
+      "team": "tmxa93dspkjdj",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-08T15:30:28.191Z",
+      "pts": 50
+    },
+    {
+      "id": "cbstreak3-tmxa93dspkjdj-3",
+      "day": 3,
+      "team": "tmxa93dspkjdj",
+      "type": "streak3",
+      "memo": "자동 — 전원 3일 연속 인증",
+      "auto": "bonus",
+      "at": "2026-12-08T15:30:28.191Z",
+      "pts": 100
+    },
+    {
       "id": "cbdaily2h-tmxa93dspfxye-3",
       "day": 3,
       "team": "tmxa93dspfxye",
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-08T15:27:25.601Z",
+      "at": "2026-12-08T15:30:28.191Z",
       "pts": 50
     },
     {
@@ -1227,7 +1321,7 @@ window.RACE_DATA = {
       "type": "streak3",
       "memo": "자동 — 전원 3일 연속 인증",
       "auto": "bonus",
-      "at": "2026-12-08T15:27:25.601Z",
+      "at": "2026-12-08T15:30:28.191Z",
       "pts": 100
     },
     {
@@ -1237,7 +1331,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-08T15:27:25.601Z",
+      "at": "2026-12-08T15:30:28.191Z",
       "pts": 50
     },
     {
@@ -1247,7 +1341,7 @@ window.RACE_DATA = {
       "type": "daily2h",
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
-      "at": "2026-12-08T15:27:25.601Z",
+      "at": "2026-12-08T15:30:28.191Z",
       "pts": 50
     },
     {
@@ -1257,7 +1351,7 @@ window.RACE_DATA = {
       "type": "streak3",
       "memo": "자동 — 전원 3일 연속 인증",
       "auto": "bonus",
-      "at": "2026-12-08T15:27:25.601Z",
+      "at": "2026-12-08T15:30:28.191Z",
       "pts": 100
     }
   ],

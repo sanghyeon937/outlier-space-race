@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-09T21:55:00.742Z",
+  "updatedAt": "2026-12-09T21:56:31.264Z",
   "publishedThrough": 4,
   "config": {
     "startDate": "2026-12-06",
@@ -1625,11 +1625,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "상현",
       "type": "study_solo",
-      "qty": 1,
+      "qty": 4,
       "auto": "timer",
-      "at": "2026-12-08T15:34:32.752Z",
-      "memo": "타이머 인증 · 1회 · 1시간 13분",
-      "pts": 10
+      "at": "2026-12-09T10:43:39.988Z",
+      "memo": "타이머 인증 · 2회 · 4시간 12분",
+      "pts": 40
     },
     {
       "id": "ct4-tmxa93dspkjdj-우영",
@@ -1637,11 +1637,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "우영",
       "type": "study_solo",
-      "qty": 1,
+      "qty": 2,
       "auto": "timer",
-      "at": "2026-12-08T15:34:30.699Z",
-      "memo": "타이머 인증 · 1회 · 1시간 15분",
-      "pts": 10
+      "at": "2026-12-09T13:03:39.485Z",
+      "memo": "타이머 인증 · 2회 · 2시간 5분",
+      "pts": 20
     },
     {
       "id": "ct4-tmxa93dspkjdj-이준",
@@ -1661,11 +1661,11 @@ window.RACE_DATA = {
       "team": "tmxa93dsppnpk",
       "member": "태형",
       "type": "study_solo",
-      "qty": 1.5,
+      "qty": 7.5,
       "auto": "timer",
-      "at": "2026-12-08T15:46:03.027Z",
-      "memo": "타이머 인증 · 1회 · 1시간 38분",
-      "pts": 15
+      "at": "2026-12-09T08:45:38.790Z",
+      "memo": "타이머 인증 · 2회 · 7시간 31분",
+      "pts": 75
     },
     {
       "id": "ct4-tmxa93dspq750-선재",
@@ -1723,6 +1723,74 @@ window.RACE_DATA = {
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
       "at": "2026-12-09T21:55:00.734Z",
+      "pts": 50
+    },
+    {
+      "id": "ct4-tmxa93dsp6aub-광훈",
+      "day": 4,
+      "team": "tmxa93dsp6aub",
+      "member": "광훈",
+      "type": "study_solo",
+      "qty": 4,
+      "auto": "timer",
+      "at": "2026-12-09T10:52:53.712Z",
+      "memo": "타이머 인증 · 2회 · 4시간 26분",
+      "pts": 40
+    },
+    {
+      "id": "ct4-tmxa93dsppnpk-기완",
+      "day": 4,
+      "team": "tmxa93dsppnpk",
+      "member": "기완",
+      "type": "study_solo",
+      "qty": 6,
+      "auto": "timer",
+      "at": "2026-12-09T08:15:16.896Z",
+      "memo": "타이머 인증 · 1회 · 6시간",
+      "pts": 60
+    },
+    {
+      "id": "ct4-tmxa93dsppnpk-준하",
+      "day": 4,
+      "team": "tmxa93dsppnpk",
+      "member": "준하",
+      "type": "study_solo",
+      "qty": 3.5,
+      "auto": "timer",
+      "at": "2026-12-09T09:02:25.316Z",
+      "memo": "타이머 인증 · 1회 · 3시간 33분",
+      "pts": 35
+    },
+    {
+      "id": "ct4-tmxa93dspv6tn-성빈",
+      "day": 4,
+      "team": "tmxa93dspv6tn",
+      "member": "성빈",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-09T12:42:28.910Z",
+      "memo": "타이머 인증 · 1회 · 2시간",
+      "pts": 20
+    },
+    {
+      "id": "cbdaily2h-tmxa93dspkjdj-4",
+      "day": 4,
+      "team": "tmxa93dspkjdj",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-09T21:56:23.569Z",
+      "pts": 50
+    },
+    {
+      "id": "cbdaily2h-tmxa93dsppnpk-4",
+      "day": 4,
+      "team": "tmxa93dsppnpk",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-09T21:56:23.569Z",
       "pts": 50
     }
   ],

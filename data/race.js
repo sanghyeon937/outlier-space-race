@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-10T17:01:57.812Z",
+  "updatedAt": "2026-12-11T02:21:12.821Z",
   "publishedThrough": 5,
   "config": {
     "startDate": "2026-12-06",
@@ -2026,6 +2026,28 @@ window.RACE_DATA = {
       "at": "2026-12-10T02:36:16.482Z",
       "memo": "타이머 인증 · 1회 · 2시간",
       "pts": 20
+    },
+    {
+      "id": "ct5-tmxa93dspv6tn-성빈",
+      "day": 5,
+      "team": "tmxa93dspv6tn",
+      "member": "성빈",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-10T12:43:51.606Z",
+      "memo": "타이머 인증 · 1회 · 2시간 14분",
+      "pts": 20
+    },
+    {
+      "id": "cbdaily2h-tmxa93dspv6tn-5",
+      "day": 5,
+      "team": "tmxa93dspv6tn",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-11T02:21:12.808Z",
+      "pts": 50
     }
   ],
   "notes": {}

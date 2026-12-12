@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-11T19:25:07.876Z",
+  "updatedAt": "2026-12-12T12:36:46.083Z",
   "publishedThrough": 6,
   "config": {
     "startDate": "2026-12-06",
@@ -2153,11 +2153,11 @@ window.RACE_DATA = {
       "team": "tmxa93dspkjdj",
       "member": "상현",
       "type": "study_solo",
-      "qty": 1,
+      "qty": 6.5,
       "auto": "timer",
-      "at": "2026-12-10T16:33:21.372Z",
-      "memo": "타이머 인증 · 2회 · 1시간 23분",
-      "pts": 10
+      "at": "2026-12-11T04:53:51.681Z",
+      "memo": "타이머 인증 · 3회 · 6시간 35분",
+      "pts": 65
     },
     {
       "id": "ct6-tmxa93dspkjdj-이준",
@@ -2261,6 +2261,87 @@ window.RACE_DATA = {
       "memo": "자동 — 팀원 전원 2시간 이상",
       "auto": "bonus",
       "at": "2026-12-11T19:25:07.867Z",
+      "pts": 50
+    },
+    {
+      "id": "cmxj2ydxzn0hs",
+      "day": 6,
+      "team": "tmxa93dsppnpk",
+      "member": "준하",
+      "auto": "mxj2ydxzn0hs",
+      "at": "2026-12-11T14:27:28.151Z",
+      "type": "note",
+      "qty": 1,
+      "target": "스마트유통정보",
+      "memo": "자동 인증",
+      "pts": 20
+    },
+    {
+      "id": "ct6-tmxa93dsp6aub-광훈",
+      "day": 6,
+      "team": "tmxa93dsp6aub",
+      "member": "광훈",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-11T10:52:55.126Z",
+      "memo": "타이머 인증 · 1회 · 2시간",
+      "pts": 20
+    },
+    {
+      "id": "ct6-tmxa93dspkjdj-우영",
+      "day": 6,
+      "team": "tmxa93dspkjdj",
+      "member": "우영",
+      "type": "study_solo",
+      "qty": 3,
+      "auto": "timer",
+      "at": "2026-12-11T09:57:17.949Z",
+      "memo": "타이머 인증 · 1회 · 3시간 3분",
+      "pts": 30
+    },
+    {
+      "id": "ct6-tmxa93dsppnpk-준하",
+      "day": 6,
+      "team": "tmxa93dsppnpk",
+      "member": "준하",
+      "type": "study_solo",
+      "qty": 4,
+      "auto": "timer",
+      "at": "2026-12-11T09:47:05.437Z",
+      "memo": "타이머 인증 · 1회 · 4시간",
+      "pts": 40
+    },
+    {
+      "id": "ct6-tmxa93dspq750-선재",
+      "day": 6,
+      "team": "tmxa93dspq750",
+      "member": "선재",
+      "type": "study_solo",
+      "qty": 1.5,
+      "auto": "timer",
+      "at": "2026-12-11T02:14:12.080Z",
+      "memo": "타이머 인증 · 1회 · 1시간 38분",
+      "pts": 15
+    },
+    {
+      "id": "cbdaily2h-tmxa93dspkjdj-6",
+      "day": 6,
+      "team": "tmxa93dspkjdj",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-12T12:36:35.411Z",
+      "pts": 50
+    },
+    {
+      "id": "cbdaily2h-tmxa93dsppnpk-6",
+      "day": 6,
+      "team": "tmxa93dsppnpk",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-12T12:36:35.412Z",
       "pts": 50
     }
   ],

@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-14T17:02:40.944Z",
+  "updatedAt": "2026-12-14T20:21:13.346Z",
   "publishedThrough": 9,
   "config": {
     "startDate": "2026-12-06",
@@ -2939,11 +2939,11 @@ window.RACE_DATA = {
       "team": "tmxa93dsppnpk",
       "member": "준하",
       "type": "study_solo",
-      "qty": 6.5,
+      "qty": 8,
       "auto": "timer",
-      "at": "2026-12-13T15:29:32.578Z",
-      "memo": "타이머 인증 · 1회 · 6시간 56분",
-      "pts": 65
+      "at": "2026-12-14T13:53:24.529Z",
+      "memo": "타이머 인증 · 2회 · 8시간 2분",
+      "pts": 80
     },
     {
       "id": "ct9-tmxa93dspv6tn-정환",

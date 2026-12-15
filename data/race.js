@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-15T13:29:14.028Z",
+  "updatedAt": "2026-12-15T13:30:33.715Z",
   "publishedThrough": 9,
   "config": {
     "startDate": "2026-12-06",
@@ -3032,6 +3032,16 @@ window.RACE_DATA = {
       "member": "이준",
       "pts": 20,
       "at": "2026-12-15T13:28:26.402Z"
+    },
+    {
+      "id": "emxoqod8ruzgo",
+      "day": 10,
+      "team": "tmxa93dspkjdj",
+      "type": "study_solo",
+      "qty": 3,
+      "member": "상현",
+      "pts": 30,
+      "at": "2026-12-15T13:30:22.347Z"
     }
   ],
   "notes": {}

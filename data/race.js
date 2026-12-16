@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-16T23:22:22.592Z",
+  "updatedAt": "2026-12-16T23:39:34.126Z",
   "publishedThrough": 11,
   "config": {
     "startDate": "2026-12-06",
@@ -41,7 +41,11 @@ window.RACE_DATA = {
       "second": [
         "tmxa93dspfxye"
       ],
-      "bestNote": null,
+      "bestNote": {
+        "team": "tmxa93dspfxye",
+        "member": "수빈",
+        "subject": "고급전산회계"
+      },
       "hold": false
     },
     "scheduleRev": 3,

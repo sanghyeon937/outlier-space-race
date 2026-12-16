@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-16T23:11:28.815Z",
+  "updatedAt": "2026-12-16T23:14:39.510Z",
   "publishedThrough": 11,
   "config": {
     "startDate": "2026-12-06",
@@ -3412,6 +3412,46 @@ window.RACE_DATA = {
       "auto": "bonus",
       "at": "2026-12-16T23:11:23.898Z",
       "pts": 350
+    },
+    {
+      "id": "emxqqyj0nvrvw",
+      "day": 11,
+      "team": "tmxa93dspjz3z",
+      "type": "meal",
+      "pts": 200,
+      "at": "2026-12-16T23:13:48.743Z"
+    },
+    {
+      "id": "emxqqysq7d1wz",
+      "day": 11,
+      "team": "tmxa93dspv6tn",
+      "type": "meal",
+      "pts": 200,
+      "at": "2026-12-16T23:14:01.327Z"
+    },
+    {
+      "id": "emxqqz1ktr106",
+      "day": 11,
+      "team": "tmxa93dsppnpk",
+      "type": "meal",
+      "pts": 200,
+      "at": "2026-12-16T23:14:12.797Z"
+    },
+    {
+      "id": "emxqqz62fsr8t",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "type": "meal",
+      "pts": 200,
+      "at": "2026-12-16T23:14:18.615Z"
+    },
+    {
+      "id": "emxqqz83rk9xm",
+      "day": 11,
+      "team": "tmxa93dspkjdj",
+      "type": "meal",
+      "pts": 200,
+      "at": "2026-12-16T23:14:21.255Z"
     }
   ],
   "notes": {}

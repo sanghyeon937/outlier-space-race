@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-16T23:14:39.510Z",
+  "updatedAt": "2026-12-16T23:17:49.245Z",
   "publishedThrough": 11,
   "config": {
     "startDate": "2026-12-06",
@@ -21,7 +21,7 @@ window.RACE_DATA = {
       "recruitEnd": "2026-12-05",
       "matching": "2026-12-06",
       "finalReview": "2026-12-17",
-      "results": "2026-12-18"
+      "results": "2026-12-17"
     },
     "links": {
       "instagram": "seoil_smartbusiness",
@@ -35,8 +35,12 @@ window.RACE_DATA = {
       "bestNote": 50000
     },
     "awards": {
-      "first": [],
-      "second": [],
+      "first": [
+        "tmxa93dsppnpk"
+      ],
+      "second": [
+        "tmxa93dspfxye"
+      ],
       "bestNote": null,
       "hold": false
     },

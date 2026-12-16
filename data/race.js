@@ -3,8 +3,8 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-16T01:01:51.002Z",
-  "publishedThrough": 10,
+  "updatedAt": "2026-12-16T15:50:19.734Z",
+  "publishedThrough": 11,
   "config": {
     "startDate": "2026-12-06",
     "startTime": "12:00",
@@ -3241,6 +3241,99 @@ window.RACE_DATA = {
       "at": "2026-12-15T08:47:36.997Z",
       "memo": "타이머 인증 · 1회 · 4시간",
       "pts": 40
+    },
+    {
+      "id": "cmxp4i8vk8sb7",
+      "day": 11,
+      "team": "tmxa93dsppnpk",
+      "member": "태형",
+      "auto": "mxp4i8vk8sb7",
+      "at": "2026-12-15T19:57:31.376Z",
+      "type": "note",
+      "qty": 1,
+      "target": "인사관리",
+      "memo": "자동 인증 · 시험 필기 정리",
+      "pts": 20
+    },
+    {
+      "id": "ct11-tmxa93dspfxye-서환",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "member": "서환",
+      "type": "study_solo",
+      "qty": 2,
+      "auto": "timer",
+      "at": "2026-12-16T04:43:11.142Z",
+      "memo": "타이머 인증 · 1회 · 2시간",
+      "pts": 20
+    },
+    {
+      "id": "ct11-tmxa93dspfxye-수빈",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "member": "수빈",
+      "type": "study_solo",
+      "qty": 5,
+      "auto": "timer",
+      "at": "2026-12-16T06:41:29.773Z",
+      "memo": "타이머 인증 · 2회 · 5시간 26분",
+      "pts": 50
+    },
+    {
+      "id": "ct11-tmxa93dspfxye-지민",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "member": "지민",
+      "type": "study_solo",
+      "qty": 5.5,
+      "auto": "timer",
+      "at": "2026-12-15T23:15:34.523Z",
+      "memo": "타이머 인증 · 3회 · 5시간 57분",
+      "pts": 55
+    },
+    {
+      "id": "ct11-tmxa93dspkjdj-상현",
+      "day": 11,
+      "team": "tmxa93dspkjdj",
+      "member": "상현",
+      "type": "study_solo",
+      "qty": 0.5,
+      "auto": "timer",
+      "at": "2026-12-16T11:24:02.834Z",
+      "memo": "타이머 인증 · 1회 · 39분",
+      "pts": 5
+    },
+    {
+      "id": "ct11-tmxa93dspv6tn-정환",
+      "day": 11,
+      "team": "tmxa93dspv6tn",
+      "member": "정환",
+      "type": "study_solo",
+      "qty": 0.5,
+      "auto": "timer",
+      "at": "2026-12-15T15:12:18.808Z",
+      "memo": "타이머 인증 · 1회 · 38분",
+      "pts": 5
+    },
+    {
+      "id": "cbdaily2h-tmxa93dspfxye-11",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-16T15:50:19.719Z",
+      "pts": 50
+    },
+    {
+      "id": "cbstreak_all-tmxa93dspfxye-11",
+      "day": 11,
+      "team": "tmxa93dspfxye",
+      "type": "streak_all",
+      "memo": "자동 — 전원 매일 인증",
+      "auto": "bonus",
+      "at": "2026-12-16T15:50:19.719Z",
+      "pts": 350
     }
   ],
   "notes": {}

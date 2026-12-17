@@ -3,7 +3,7 @@
  */
 window.RACE_DATA = {
   "version": 1,
-  "updatedAt": "2026-12-16T23:39:34.126Z",
+  "updatedAt": "2026-12-17T00:21:46.810Z",
   "publishedThrough": 11,
   "config": {
     "startDate": "2026-12-06",
@@ -3460,6 +3460,28 @@ window.RACE_DATA = {
       "type": "meal",
       "pts": 200,
       "at": "2026-12-16T23:14:21.255Z"
+    },
+    {
+      "id": "ct11-tmxa93dspkjdj-이준",
+      "day": 11,
+      "team": "tmxa93dspkjdj",
+      "member": "이준",
+      "type": "study_solo",
+      "qty": 2.5,
+      "auto": "timer",
+      "at": "2026-12-16T09:44:47.722Z",
+      "memo": "타이머 인증 · 1회 · 2시간 33분",
+      "pts": 25
+    },
+    {
+      "id": "cbdaily2h-tmxa93dspkjdj-11",
+      "day": 11,
+      "team": "tmxa93dspkjdj",
+      "type": "daily2h",
+      "memo": "자동 — 팀원 전원 2시간 이상",
+      "auto": "bonus",
+      "at": "2026-12-17T00:21:46.793Z",
+      "pts": 50
     }
   ],
   "notes": {}
